@@ -9,8 +9,8 @@ import {
   type LiveEdgeResult,
 } from '@/lib/live-edge';
 import {
-  fetchEspnGameState, fetchEventMoneyline, getOddsHistory, pregameAnchor,
-  type EspnGameState, type LivePrices,
+  fetchEspnGameState, fetchEventMoneyline, getOddsHistory, resolvePregameAnchor,
+  type EspnGameState, type LivePrices, type PregameAnchor,
 } from '@/lib/live-game';
 
 const AUTO_REFRESH_MS = 2 * 60 * 1000;
@@ -25,7 +25,7 @@ type Status =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'final'; espn: EspnGameState }
-  | { kind: 'ready'; espn: EspnGameState | null; prices: LivePrices; anchor: ReturnType<typeof pregameAnchor>; edge: LiveEdgeResult | null; fav: string; dog: string; reason?: string };
+  | { kind: 'ready'; espn: EspnGameState | null; prices: LivePrices; anchor: PregameAnchor | null; edge: LiveEdgeResult | null; fav: string; dog: string; reason?: string };
 
 export const LivePick = ({ sport, odds }: LivePickProps) => {
   const { team1, team2, gameId, commenceTime } = odds;
@@ -53,14 +53,14 @@ export const LivePick = ({ sport, odds }: LivePickProps) => {
         return;
       }
 
-      const anchor = pregameAnchor(gameId, espn);
+      const anchor = await resolvePregameAnchor(gameId, espn);
       const team1Fav = anchor ? anchor.prob1 >= 0.5 : devig(prices.ml1, prices.ml2) >= 0.5;
       const fav = team1Fav ? team1 : team2;
       const dog = team1Fav ? team2 : team1;
 
       let edge: LiveEdgeResult | null = null;
       let reason: string | undefined;
-      if (!anchor) reason = "No pregame line found for this game, so Bobby can't tell whether the market overreacted.";
+      if (!anchor) reason = "No pregame line on file for this game yet, so Bobby can't tell whether the market overreacted. Games starting from now on are saved automatically before kickoff.";
       else if (!espn || espn.remaining === null) reason = "Couldn't get the score and clock for this game, so there's no live read.";
       else {
         edge = computeLiveEdge({
@@ -73,7 +73,7 @@ export const LivePick = ({ sport, odds }: LivePickProps) => {
           favScore: team1Fav ? espn.score1 : espn.score2,
           dogScore: team1Fav ? espn.score2 : espn.score1,
           remaining: espn.remaining,
-          pregameTotal: espn.total,
+          pregameTotal: anchor.total ?? espn.total,
         });
       }
       setStatus({ kind: 'ready', espn, prices, anchor, edge, fav, dog, reason });

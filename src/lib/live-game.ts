@@ -2,6 +2,7 @@
 // for one event, and a local odds history so we can see how a line moved.
 import { parseAmerican, devig, probFromSpread, remainingFraction } from '@/lib/live-edge';
 import { toLocalYmd } from '@/lib/dates';
+import { supabase } from '@/lib/supabase';
 
 const ODDS_SPORT_KEY: Record<string, string> = {
   NBA: 'basketball_nba', WNBA: 'basketball_wnba', NHL: 'icehockey_nhl', MLB: 'baseball_mlb',
@@ -109,6 +110,7 @@ interface EspnOdds {
   moneyline?: { home?: { close?: { odds?: string }; open?: { odds?: string } }; away?: { close?: { odds?: string }; open?: { odds?: string } } };
 }
 interface EspnEvent {
+  id?: string;
   competitions?: Array<{
     competitors?: EspnCompetitor[];
     status?: { clock?: number; displayClock?: string; period?: number; type?: { state?: string; detail?: string; shortDetail?: string } };
@@ -186,27 +188,76 @@ export async function fetchEspnGameState(sport: string, team1: string, team2: st
   }
 
   const team1IsHome = best.c1.homeAway === 'home';
+  const abbr1 = best.c1.team?.abbreviation ?? '', abbr2 = best.c2.team?.abbreviation ?? '';
   const odds = comp.odds?.[0];
+  let pregame = espnPregame(sport, odds, team1IsHome, abbr1, abbr2);
+  let total = typeof odds?.overUnder === 'number' ? odds.overUnder : null;
+
+  // The scoreboard often drops odds once a game starts; the game summary's
+  // "pickcenter" usually keeps the closing numbers.
+  if ((!pregame || total === null) && best.ev.id && state !== 'pre') {
+    try {
+      const sres = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${path}/summary?event=${best.ev.id}`);
+      if (sres.ok) {
+        const summary = await sres.json() as { pickcenter?: EspnOdds[] };
+        for (const pc of summary.pickcenter ?? []) {
+          pregame = pregame ?? espnPregame(sport, pc, team1IsHome, abbr1, abbr2);
+          if (total === null && typeof pc.overUnder === 'number') total = pc.overUnder;
+          if (pregame && total !== null) break;
+        }
+      }
+    } catch { /* summary is a best-effort fallback */ }
+  }
+
   return {
     state,
     detail: st.type?.shortDetail ?? st.type?.detail ?? '',
     score1: parseInt(best.c1.score ?? '0', 10) || 0,
     score2: parseInt(best.c2.score ?? '0', 10) || 0,
     remaining,
-    pregame: espnPregame(sport, odds, team1IsHome, best.c1.team?.abbreviation ?? '', best.c2.team?.abbreviation ?? ''),
-    total: typeof odds?.overUnder === 'number' ? odds.overUnder : null,
+    pregame,
+    total,
   };
 }
 
-/** Best pregame anchor: our own last pre-kickoff snapshot, else ESPN's closing line/spread. */
-export function pregameAnchor(gameId: string | undefined, espn: EspnGameState | null): { prob1: number; source: string; ml1?: number; ml2?: number } | null {
+// ── shared pregame lines (saved server-side every 15 min by the snapshot job) ──
+export interface SharedLine { awayMl: number; homeMl: number; total: number | null; book: string | null; capturedAt: string }
+
+export async function fetchSharedLine(gameId: string): Promise<SharedLine | null> {
+  try {
+    const { data, error } = await supabase
+      .from('game_lines')
+      .select('away_ml, home_ml, total, book, updated_at')
+      .eq('game_id', gameId)
+      .maybeSingle();
+    if (error || !data || data.away_ml == null || data.home_ml == null) return null;
+    return { awayMl: data.away_ml, homeMl: data.home_ml, total: data.total ?? null, book: data.book ?? null, capturedAt: data.updated_at };
+  } catch {
+    return null;
+  }
+}
+
+export interface PregameAnchor { prob1: number; source: string; ml1?: number; ml2?: number; total?: number | null }
+
+/**
+ * Best pregame anchor, in order:
+ *   1. shared line saved before kickoff by the snapshot job (works for everyone)
+ *   2. this device's last pre-kickoff line from Live Odds refreshes
+ *   3. ESPN closing moneyline / spread (scoreboard, then game summary)
+ */
+export async function resolvePregameAnchor(gameId: string | undefined, espn: EspnGameState | null): Promise<PregameAnchor | null> {
   if (gameId) {
+    const shared = await fetchSharedLine(gameId);
+    if (shared) {
+      const t = new Date(shared.capturedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return { prob1: devig(shared.awayMl, shared.homeMl), source: `saved line before kickoff (${shared.book ?? 'consensus'}, ${t})`, ml1: shared.awayMl, ml2: shared.homeMl, total: shared.total };
+    }
     const hist = getOddsHistory(gameId);
     if (hist) {
       const kickoff = new Date(hist.commence).getTime();
       const pre = hist.snaps.filter(s => s[0] < kickoff);
       const last = pre[pre.length - 1];
-      if (last) return { prob1: devig(last[1], last[2]), source: 'last line before kickoff', ml1: last[1], ml2: last[2] };
+      if (last) return { prob1: devig(last[1], last[2]), source: 'last line before kickoff (this device)', ml1: last[1], ml2: last[2] };
     }
   }
   return espn?.pregame ?? null;
