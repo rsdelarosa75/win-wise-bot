@@ -1517,7 +1517,7 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
               }
               value={specificTeams}
               onChange={(e) => setSpecificTeams(e.target.value)}
-              className="h-11 text-sm bg-background/50"
+              className="h-11 text-base bg-background/50"
             />
           </div>
           <div className="space-y-1.5">
@@ -1529,7 +1529,7 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
               type="date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
-              className="h-11 text-sm bg-background/50"
+              className="h-11 text-base bg-background/50"
             />
           </div>
           <Button
