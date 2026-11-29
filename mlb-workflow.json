@@ -95,7 +95,7 @@
     },
     {
       "parameters": {
-        "url": "https://api.the-odds-api.com/v4/sports/baseball_mlb/odds/?regions=us&markets=h2h,spreads&oddsFormat=american&apiKey=bc8b24096b97b911b25e5679919a9f0a",
+        "url": "https://api.the-odds-api.com/v4/sports/baseball_mlb/odds/?regions=us&markets=h2h,spreads&oddsFormat=american&apiKey=YOUR_ODDS_API_KEY",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",

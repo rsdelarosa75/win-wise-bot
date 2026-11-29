@@ -88,7 +88,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.the-odds-api.com/v4/sports/tennis_atp/odds?apiKey=bc8b24096b97b911b25e5679919a9f0a&regions=us&markets=h2h&oddsFormat=american",
+        "url": "=https://api.the-odds-api.com/v4/sports/tennis_atp/odds?apiKey=YOUR_ODDS_API_KEY&regions=us&markets=h2h&oddsFormat=american",
         "options": { "timeout": 10000 }
       },
       "id": "ten-0005-0005-0005-0005-000000000005",

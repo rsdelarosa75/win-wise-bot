@@ -82,7 +82,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.the-odds-api.com/v4/sports/golf_pga_championship_winner/odds?apiKey=bc8b24096b97b911b25e5679919a9f0a&regions=us&markets=outrights&oddsFormat=american",
+        "url": "=https://api.the-odds-api.com/v4/sports/golf_pga_championship_winner/odds?apiKey=YOUR_ODDS_API_KEY&regions=us&markets=outrights&oddsFormat=american",
         "options": { "timeout": 10000 }
       },
       "id": "golf-0005-0005-0005-0005-000000000005",
