@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { recordOddsSnapshots } from '@/lib/live-game';
 
 interface OddsData {
   id: string;
@@ -200,6 +201,8 @@ export const useOddsApi = (sport: OddsSport = "NBA") => {
         setGames([]);
       } else {
         const processedGames = processOddsData(upcoming.slice(0, 20));
+        // Keep a per-device line history: gives live picks a pregame anchor and line movement.
+        recordOddsSnapshots(processedGames);
         setGames(processedGames);
       }
     } catch (err) {

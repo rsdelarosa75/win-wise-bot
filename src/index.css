@@ -189,3 +189,12 @@ body {
     position: relative;
   }
 }
+
+/* iOS zooms into any focused field with text under 16px and never zooms back
+   out, which left Bobby's pick blown up after typing a matchup. 16px on touch
+   devices stops the zoom without disabling pinch-zoom for accessibility. */
+@media (hover: none) and (pointer: coarse) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}

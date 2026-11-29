@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useOddsApi } from '@/hooks/use-odds-api';
 import { usePickTiers, type PickTier } from '@/hooks/use-pick-tiers';
 import { toLocalYmd } from '@/lib/dates';
+import { LIVE_SUPPORTED } from '@/lib/live-edge';
 import { RefreshCw, Clock, AlertCircle } from 'lucide-react';
 
 // Bobby's four-tier read -> pill styling. Strong green, Lean gold, Fair grey, Stay Away red.
@@ -22,6 +23,10 @@ export interface GameOdds {
   spread1?: string;
   spread2?: string;
   confidence?: string;
+  /** Set when the game has kicked off — routes the tap to an in-game live pick. */
+  live?: boolean;
+  gameId?: string;
+  commenceTime?: string;
 }
 
 type LiveOddsSport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA";
@@ -90,12 +95,13 @@ export const LiveOdds = ({ sport = "NBA", onGameSelect }: LiveOddsProps = {}) =>
   };
 
   const GameCard = ({ game }: { game: typeof mockGames[0] & { draw?: string; spread1?: string; spread2?: string } }) => {
-    // Picks on games that have already kicked off (in-progress or final) are
-    // meaningless — gate interactivity on kickoff time.
+    // Started games get an in-game live pick (moneyline value vs. game state)
+    // instead of a pregame pick. Soccer's 3-way line isn't supported live yet.
     const kickoffPassed = new Date(game.commence_time).getTime() <= Date.now();
-    const interactive = !!onGameSelect && !kickoffPassed;
+    const liveSupported = LIVE_SUPPORTED.includes(sport);
+    const interactive = !!onGameSelect && (!kickoffPassed || liveSupported);
     const handleTap = () => {
-      if (!interactive) return;
+      if (!interactive || !onGameSelect) return;
       const teams = `${game.team1} vs ${game.team2}`;
       // Local calendar day of kickoff via the shared helper — never the UTC date.
       const date = toLocalYmd(game.commence_time);
@@ -108,6 +114,9 @@ export const LiveOdds = ({ sport = "NBA", onGameSelect }: LiveOddsProps = {}) =>
         spread1: 'spread1' in game ? game.spread1 : undefined,
         spread2: 'spread2' in game ? game.spread2 : undefined,
         confidence: 'confidence' in game ? String(game.confidence) : undefined,
+        live: kickoffPassed,
+        gameId: game.id,
+        commenceTime: game.commence_time,
       };
       console.log("[LiveOdds] Game tapped:", teams, "| sport:", sport);
       onGameSelect(teams, date, odds, sport);
@@ -174,10 +183,18 @@ export const LiveOdds = ({ sport = "NBA", onGameSelect }: LiveOddsProps = {}) =>
         </div>
         {onGameSelect && (
           <div className="flex justify-end pt-0.5">
-            {interactive ? (
+            {interactive && kickoffPassed ? (
+              <span className="flex items-center gap-1.5 text-[11px] font-bold text-loss">
+                <span className="relative flex w-2 h-2">
+                  <span className="absolute inline-flex w-full h-full rounded-full bg-loss opacity-60 animate-ping" />
+                  <span className="relative inline-flex w-2 h-2 rounded-full bg-loss" />
+                </span>
+                Live Pick →
+              </span>
+            ) : interactive ? (
               <span className="text-[11px] font-bold" style={{ color: 'hsl(var(--bv-accent-text))' }}>Get Pick →</span>
             ) : (
-              <span className="text-[11px] font-medium text-muted-foreground">Started — pick unavailable</span>
+              <span className="text-[11px] font-medium text-muted-foreground">Started — live picks coming for {sport}</span>
             )}
           </div>
         )}

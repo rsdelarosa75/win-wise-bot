@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { toLocalYmd } from "@/lib/dates";
 import { ChevronLeft, RefreshCw, TrendingUp } from "lucide-react";
 import { N8nIntegration } from "@/components/ui/n8n-integration";
+import { LivePick } from "@/components/ui/live-pick";
 import { Card } from "@/components/ui/card";
 import type { GameOdds } from "@/components/ui/live-odds";
 import {
@@ -360,15 +361,19 @@ const Picks = ({ pendingPick, onPendingPickConsumed, onBack }: PicksProps = {}) 
               <ChevronLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-xl font-bold">Bobby's Pick</h1>
+              <h1 className="text-xl font-bold">{selected.odds?.live ? "Bobby's Live Pick" : "Bobby's Pick"}</h1>
               <p className="text-xs text-muted-foreground truncate max-w-[220px]">{selected.teams}</p>
             </div>
           </div>
-          <N8nIntegration
-            sport={selected.sport}
-            pendingPick={{ teams: selected.teams, date: selected.date, odds: selected.odds, sport: selected.sport }}
-            onPendingPickConsumed={() => {}}
-          />
+          {selected.odds?.live ? (
+            <LivePick sport={selected.sport} odds={selected.odds} />
+          ) : (
+            <N8nIntegration
+              sport={selected.sport}
+              pendingPick={{ teams: selected.teams, date: selected.date, odds: selected.odds, sport: selected.sport }}
+              onPendingPickConsumed={() => {}}
+            />
+          )}
         </div>
       </div>
     );
@@ -429,7 +434,7 @@ const Picks = ({ pendingPick, onPendingPickConsumed, onBack }: PicksProps = {}) 
                 value={manualSport}
                 onChange={(e) => setManualSport(e.target.value as Sport)}
                 aria-label="Sport"
-                className="h-11 shrink-0 rounded-md border border-border bg-background/50 px-2 text-sm"
+                className="h-11 shrink-0 rounded-md border border-border bg-background/50 px-2 text-base"
               >
                 {MANUAL_SPORTS.map((s) => (
                   <option key={s} value={s}>
@@ -443,7 +448,7 @@ const Picks = ({ pendingPick, onPendingPickConsumed, onBack }: PicksProps = {}) 
                 onChange={(e) => setManualTeams(e.target.value)}
                 placeholder={MATCHUP_PLACEHOLDER[manualSport]}
                 aria-label="Matchup (Away vs Home)"
-                className="h-11 min-w-0 flex-1 rounded-md border border-border bg-background/50 px-3 text-sm"
+                className="h-11 min-w-0 flex-1 rounded-md border border-border bg-background/50 px-3 text-base"
               />
             </div>
             <button
