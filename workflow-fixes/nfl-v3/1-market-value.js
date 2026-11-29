@@ -197,6 +197,30 @@ let kalshi_factor = null;
 if (kAvail && kLiquid && best_side) { const kB = bobbyIsHome?kHomePct:kAwayPct; const bookB = bobbyIsHome?pct(fairHome):pct(fairAway); if (kB!=null && bookB!=null) { const d = kB - bookB; if (d >= 1.5) kalshi_factor = '\u2705 Kalshi sides with Bobby \u2014 ' + best_side + ' ' + kB.toFixed(1) + '% vs book ' + bookB.toFixed(1) + '% (liquid)'; else if (d <= -1.5) kalshi_factor = '\u26A0\uFE0F Kalshi leans against the pick \u2014 ' + best_side + ' ' + kB.toFixed(1) + '% vs book ' + bookB.toFixed(1) + '% (liquid)'; else kalshi_factor = '\uD83D\uDCC8 Kalshi matches the books (' + kB.toFixed(1) + '%): no extra signal'; } }
 const triggers_str = (trig_home!=null || trig_away!=null) ? [trig_home!=null ? nick(hName) + ' ML ' + sg(trig_home) + ' or better' : null, trig_away!=null ? nick(aName) + ' ML ' + sg(trig_away) + ' or better' : null].filter(Boolean).join(' \u00B7 ') : 'n/a';
 
+// ---------- v4: BOBBY'S CALL (projected score) + LEAN options ----------
+// Score = market margin and total split down the middle. Deterministic; the LLM
+// may not change it. Lean options = each side's spread at its best price.
+const DEFAULT_TOTAL = 44.5;
+const totalUsed = has(mo.consensus_total) ? parseFloat(mo.consensus_total) : DEFAULT_TOTAL;
+let proj_home = null, proj_away = null, call_str = null;
+if (model_spread != null) {
+  const margin = -model_spread;                       // + = home by that many
+  proj_home = Math.round((totalUsed + margin) / 2);
+  proj_away = Math.round((totalUsed - margin) / 2);
+  if (proj_home === proj_away) { if (margin >= 0) proj_home += 1; else proj_away += 1; } // no ties
+  const homeWins = proj_home > proj_away;
+  const w = homeWins ? hName : aName, l = homeWins ? aName : hName;
+  const ws = homeWins ? proj_home : proj_away, ls = homeWins ? proj_away : proj_home;
+  call_str = nick(w).charAt(0) + nick(w).slice(1).toLowerCase() + ' ' + ws + ', ' + nick(l).charAt(0) + nick(l).slice(1).toLowerCase() + ' ' + ls +
+    (has(mo.consensus_total) ? '' : ' (no total posted; league-average total used)');
+}
+const fmtSpread = (team, pt, px, book) => (pt == null ? null : nick(team) + ' ' + sg(pt) + ' (' + sg(px) + (book ? ' · ' + book : '') + ')');
+const lean_options = [
+  fmtSpread(hName, bHomeSpread, bHomeSpreadPx, mo.best_home_spread_book),
+  fmtSpread(aName, bAwaySpread, bAwaySpreadPx, mo.best_away_spread_book),
+].filter(Boolean);
+const is_play = ['STRONG EDGE', 'EDGE DETECTED', 'SLIGHT VALUE'].includes(verdict);
+
 return [{ json: {
   market_value_available: model_available && !injury_driven,
   SD,
@@ -213,8 +237,9 @@ return [{ json: {
   model_win_prob: pct(bestWinProb != null ? bestWinProb : pHome),
   ml_edge_pct: pct(ml_value_edge),
   bobby_side: best_side, bobby_market: best_market, bobby_price: best_price,
-  mv_str,
+  mv_str: mv_str + NL + 'BOBBY CALL (projected score, from the market): ' + (call_str || 'n/a') + NL + 'LEAN OPTIONS (spread at best price): ' + (lean_options.join(' | ') || 'n/a'),
   fair_source, book_fair_home: pct(bookFairHome), kalshi_fair_home: pct(kFairHome), rating_spread_context: rating_spread,
   engine_version: 'nfl-mv-v3-market-anchored',
+  proj_home, proj_away, proj_total_used: totalUsed, call_str, lean_options, is_play,
   verdict_tier: verdict, headline_bet, headline_str, bobby_pct, breakeven_pct, edge_pct_head, edge_meter: emeter(edge_pct_head), headline_price, headline_venue, kalshi_factor, triggers_str,
 } }];
