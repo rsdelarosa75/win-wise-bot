@@ -176,7 +176,8 @@ if (best_side && best_market==='moneyline') {
 }
 const edgePctHead = (bobbyProb!=null && breakeven!=null) ? (bobbyProb - breakeven)*100 : null;
 let verdict = 'NO EDGE';
-if (!model_available) verdict='STAY AWAY';
+const gameStarted = mo.game_started === true;
+if (gameStarted || !model_available) verdict='STAY AWAY';
 else if (!best_side || edgePctHead == null || best_ev == null || best_ev <= 0) verdict='NO EDGE';
 else { const e = edgePctHead; verdict = e >= TIER.strong ? 'STRONG EDGE' : e >= TIER.edge ? 'EDGE DETECTED' : e >= TIER.slight ? 'SLIGHT VALUE' : 'NO EDGE'; }
 const BANNER_EMOJI = { 'STRONG EDGE':'🔥','EDGE DETECTED':'✅','SLIGHT VALUE':'🧭','NO EDGE':'⚪','STAY AWAY':'🛑' };
@@ -192,7 +193,7 @@ const breakeven_pct = breakeven!=null?Math.round(breakeven*1000)/10:null;
 const edge_pct_head = edgePctHead!=null?Math.round(edgePctHead*10)/10:null;
 const bobbyWhole = bobbyProb!=null?Math.round(bobbyProb*100):null;
 const statLine = (bobbyWhole!=null && breakeven_pct!=null) ? ('Bobby ' + bobbyWhole + '% · Break-even ' + breakeven_pct + '% · Edge **' + sg(edge_pct_head) + '%** ' + emeter(edge_pct_head)) : '';
-const headline_str = (best_side && verdict !== 'NO EDGE' && verdict !== 'STAY AWAY') ? [BANNER_EMOJI[verdict] + ' **' + verdict + '**', '**' + betCore + '** · ' + venueLabel, statLine].filter(Boolean).join(NL) : [BANNER_EMOJI[verdict] + ' **' + verdict + '**', verdict === 'STAY AWAY' ? 'No odds to price this game — pass' : 'Market has this priced right — pass'].join(NL);
+const headline_str = (best_side && verdict !== 'NO EDGE' && verdict !== 'STAY AWAY') ? [BANNER_EMOJI[verdict] + ' **' + verdict + '**', '**' + betCore + '** · ' + venueLabel, statLine].filter(Boolean).join(NL) : [BANNER_EMOJI[verdict] + ' **' + verdict + '**', verdict === 'STAY AWAY' ? (gameStarted ? 'Game already started: these are in-game odds. Use Live Pick for an in-game read.' : 'No odds to price this game — pass') : 'Market has this priced right — pass'].join(NL);
 let kalshi_factor = null;
 if (kAvail && kLiquid && best_side) { const kB = bobbyIsHome?kHomePct:kAwayPct; const bookB = bobbyIsHome?pct(fairHome):pct(fairAway); if (kB!=null && bookB!=null) { const d = kB - bookB; if (d >= 1.5) kalshi_factor = '\u2705 Kalshi sides with Bobby \u2014 ' + best_side + ' ' + kB.toFixed(1) + '% vs book ' + bookB.toFixed(1) + '% (liquid)'; else if (d <= -1.5) kalshi_factor = '\u26A0\uFE0F Kalshi leans against the pick \u2014 ' + best_side + ' ' + kB.toFixed(1) + '% vs book ' + bookB.toFixed(1) + '% (liquid)'; else kalshi_factor = '\uD83D\uDCC8 Kalshi matches the books (' + kB.toFixed(1) + '%): no extra signal'; } }
 const triggers_str = (trig_home!=null || trig_away!=null) ? [trig_home!=null ? nick(hName) + ' ML ' + sg(trig_home) + ' or better' : null, trig_away!=null ? nick(aName) + ' ML ' + sg(trig_away) + ' or better' : null].filter(Boolean).join(' \u00B7 ') : 'n/a';
@@ -220,6 +221,7 @@ const lean_options = [
   fmtSpread(aName, bAwaySpread, bAwaySpreadPx, mo.best_away_spread_book),
 ].filter(Boolean);
 const is_play = ['STRONG EDGE', 'EDGE DETECTED', 'SLIGHT VALUE'].includes(verdict);
+if (gameStarted) { call_str = null; lean_options.length = 0; } // in-game prices: no pregame call or lean
 
 return [{ json: {
   market_value_available: model_available && !injury_driven,
@@ -240,6 +242,6 @@ return [{ json: {
   mv_str: mv_str + NL + 'BOBBY CALL (projected score, from the market): ' + (call_str || 'n/a') + NL + 'LEAN OPTIONS (spread at best price): ' + (lean_options.join(' | ') || 'n/a'),
   fair_source, book_fair_home: pct(bookFairHome), kalshi_fair_home: pct(kFairHome), rating_spread_context: rating_spread,
   engine_version: 'nfl-mv-v3-market-anchored',
-  proj_home, proj_away, proj_total_used: totalUsed, call_str, lean_options, is_play,
+  game_started: gameStarted, proj_home, proj_away, proj_total_used: totalUsed, call_str, lean_options, is_play,
   verdict_tier: verdict, headline_bet, headline_str, bobby_pct, breakeven_pct, edge_pct_head, edge_meter: emeter(edge_pct_head), headline_price, headline_venue, kalshi_factor, triggers_str,
 } }];

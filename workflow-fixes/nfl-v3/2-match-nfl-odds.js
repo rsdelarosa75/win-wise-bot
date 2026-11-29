@@ -127,9 +127,14 @@ for (const b of (best.bookmakers || [])) {
 }
 shop.consensus_total = median(totalPoints);
 
+// Once a game kicks off, the Odds API returns IN-GAME prices. The pregame engine
+// must not price those (it mistook a live Seahawks -7.5 +125 for a STRONG EDGE).
+const game_started = !!best.commence_time && new Date(best.commence_time).getTime() <= Date.now();
+
 return [{
   json: {
     ...shop,
+    game_started, odds_commence_time: best.commence_time || null,
     odds_matched: parts.length > 0,
     odds_str:     parts.length ? parts.join(' | ') : 'Matched game but no h2h/spread markets posted yet',
     odds_raw:     JSON.stringify(best).slice(0, 1500),
