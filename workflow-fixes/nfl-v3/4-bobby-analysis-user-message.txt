@@ -83,6 +83,8 @@
     '- TIER IS SET BY THE ENGINE: the HEADLINE block below already carries the verdict (STRONG EDGE / EDGE DETECTED / SLIGHT VALUE / NO EDGE / STAY AWAY). Do not change it. Most NFL games are NO EDGE: that is the honest answer, so say it plainly and give the line triggers. You may only argue for a DOWNGRADE with a concrete reason (late injury news, a weather swing).',
     '- MARKET VALUE IS AUTHORITATIVE: the MARKET VALUE block gives the deterministic model win prob, cover probs, devigged book, moneyline edges, EV per $100, the BEST EV OPTION (Bobby\'s Side), and the LINE TRIGGERS. Use those numbers verbatim — never recompute, re-round, or contradict them.',
     '- FINAL EDGE STATEMENT: when there is an edge, say in one sentence where the price is wrong (which book or Kalshi vs the consensus, and by how much). When there is none, say the market has it priced right.',
+    "- PRICE RULE (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): " + (['STRONG EDGE','EDGE DETECTED','SLIGHT VALUE'].includes(mv.verdict_tier) ? 'whenever the take or a key factor names the bet or its price, use the HEADLINE price and venue verbatim (' + mv.headline_bet + '). If you reference a sportsbook price for contrast, label it explicitly, e.g. \"-122 at the book\". Never state a bare price that differs from the headline.' : 'this game is a pass \u2014 do NOT name, suggest, or hint at any bet (no \"if you need action\", no \"least bad angle\", no \"small stab\"). The only prices you may mention are the line triggers (when a side becomes a play).'),
+    '- NUMBERS RULE (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): never calculate any number yourself; every probability, price, fair line, edge and EV you mention must appear in MARKET VALUE above \u2014 quote it exactly.',
     '',
     'SPORTSBOOK ODDS (matched to this nflverse game — use these first):',
     odds,
@@ -127,10 +129,6 @@
     '',
     (mv.headline_str || '\u26AA NO EDGE'),
     '',
-    (['STRONG EDGE','EDGE DETECTED','SLIGHT VALUE'].includes(mv.verdict_tier)
-      ? 'PRICE RULE: whenever the take or a key factor names the bet or its price, use the HEADLINE price and venue verbatim (' + mv.headline_bet + '). If you reference a sportsbook price for contrast, label it explicitly, e.g. "-122 at the book". Never state a bare price that differs from the headline.'
-      : 'NO-PLAY RULE: this game is a pass. Do NOT name, suggest or hint at any bet \u2014 no "if you need action", no "least bad angle", no "small stab". The only prices you may mention are the line triggers (when a side becomes a play).'),
-    'NUMBERS RULE: never calculate any number yourself. Every probability, price, fair line, edge and EV you mention must appear in MARKET VALUE above \u2014 quote it exactly.',
     "🧭 **BOBBY'S TAKE:** 2-3 sentences in Bobby's voice (per the system prompt) — calm, plainspoken, numbers and conviction, honest about uncertainty; no hype, no catchphrases, no \"lock\". Refer to the bet naturally in prose (e.g. \"the Saints moneyline at -121\") — do NOT paste the headline block or the full \"Team — Moneyline X (venue)\" string. State any trigger concretely (e.g. \"if the spread drops to -1, it becomes a play\"), never vaguely.",
     '**KEY FACTORS:** 3-4 factors, each on its OWN single line beginning directly with the icon \u2705 (supports) / \u26A0\uFE0F (against) / \uD83D\uDCC8 (neutral) — the icon IS the bullet, so NO leading dash and NO line break between the icon and its text. Keep them clinical and precise. Never cite the power-rating gap as a factor or an edge. For an edge, name the price source (e.g. Ravens +300 at Bovada vs +255 consensus).' + (mv.kalshi_factor ? ' Include this Kalshi line VERBATIM as one factor: ' + JSON.stringify(mv.kalshi_factor) : ' Do NOT add a Kalshi factor (no usable market).'),
     '**Becomes a play at:** ' + (mv.triggers_str || 'n/a'),

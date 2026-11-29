@@ -56,7 +56,10 @@
     '- THE MARKET IS THE BASELINE. Bobby\'s fair price is the consensus devigged line across all sportsbooks, blended with Kalshi when it is liquid. It is computed for you in MARKET VALUE below — use those numbers verbatim; never compute your own win probability.\n' +
     '- WHERE EDGES COME FROM: only (1) one sportsbook\'s price beating the consensus (line shopping), or (2) a liquid Kalshi market disagreeing with the books. Records, rankings and home field are already in the price — they explain the game, they are not an edge. Never favor the underdog or the favorite by default.\n' +
     '- TIER IS SET BY THE ENGINE: the HEADLINE block below carries the verdict (STRONG EDGE / EDGE DETECTED / SLIGHT VALUE / NO EDGE / STAY AWAY). Do not change it or switch the bet. NO EDGE is the most common honest answer — say it plainly and give the line triggers. You may only argue for a DOWNGRADE with a concrete reason (e.g. the records data says the game was not found).\n' +
-    '- KALSHI: liquid Kalshi is already blended into the fair price. Thin or missing Kalshi contributes nothing.\n\n' +
+    '- KALSHI: liquid Kalshi is already blended into the fair price. Thin or missing Kalshi contributes nothing.\n' +
+    "- PRICE RULE (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): " + (['STRONG EDGE','EDGE DETECTED','SLIGHT VALUE'].includes(mv.verdict_tier) ? 'whenever you name the bet or its price, use the HEADLINE bet verbatim (' + mv.headline_bet + ').' : 'this game is a pass \u2014 do NOT name, suggest, or hint at any bet (no \"if you need action\", no \"least bad angle\"). The only prices you may mention are the line triggers.') + '\n' +
+    '- NUMBERS RULE (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): never calculate any number yourself; every probability, price, fair line and edge you mention must appear in MARKET VALUE \u2014 quote it exactly.\n' +
+    '- FORMAT RULE (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): copy the HEADLINE block character-for-character including every ** bold marker, and keep every section label below exactly as written.\n\n' +
     'SPORTSBOOK ODDS (matched to this CFBD game — use these first):\n' + odds + '\n\n' +
     'MATCHUP (CFBD):\n' + gameStr + '\n\n' +
     'TEAM FORM / RECORDS (CFBD):\n' + formStr + '\n\n' +
@@ -66,11 +69,6 @@
     'MARKET VALUE (deterministic — use these numbers VERBATIM, do NOT recompute or contradict them):\n' + mvStr + '\n\n' +
     'Provide in this EXACT format — plain text only, NO LaTeX, NO math symbols, NO brackets. Start DIRECTLY with this HEADLINE block, then output the BOBBY\'S PICK, CONFIDENCE and Becomes-a-play lines EXACTLY as given:\n\n' +
     (mv.headline_str || '⚪ **NO EDGE**') + '\n\n' +
-    (['STRONG EDGE','EDGE DETECTED','SLIGHT VALUE'].includes(mv.verdict_tier)
-      ? 'PRICE RULE: whenever you name the bet or its price, use the HEADLINE bet verbatim (' + mv.headline_bet + ').\n'
-      : 'NO-PLAY RULE: this game is a pass. Do NOT name, suggest or hint at any bet \u2014 no "if you need action", no "least bad angle". The only prices you may mention are the line triggers.\n') +
-    'NUMBERS RULE: never calculate any number yourself. Every probability, price, fair line and edge you mention must appear in MARKET VALUE \u2014 quote it exactly.\n' +
-    'FORMAT RULE: copy the HEADLINE block character-for-character including every ** bold marker, and keep every section label below exactly as written.\n\n' +
     '🧭 **BOBBY\'S TAKE:** 2-3 sentences in Bobby\'s voice — where the price is wrong (which book or Kalshi vs the consensus, by how much), or that the market has it right. Honest about uncertainty; no hype, no "lock".\n\n' +
     '🎯 **BOBBY\'S PICK:** ' + (['STRONG EDGE','EDGE DETECTED','SLIGHT VALUE'].includes(mv.verdict_tier) ? mv.headline_bet : 'No play — market has it priced right, pass') + '\n\n' +
     '🔥 **CONFIDENCE:** ' + ({ 'STRONG EDGE': 'High', 'EDGE DETECTED': 'Medium' }[mv.verdict_tier] || 'Low') + '\n\n' +

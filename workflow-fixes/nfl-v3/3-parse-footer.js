@@ -96,6 +96,13 @@ if (tier) {
 }
 display_content = display_content.replace(/\n*PICK_JSON:\s*\{[\s\S]*$/i, '').trimEnd();
 
+// Safety net: strip any leaked internal rule/instruction line so a prompt-template
+// bug can never reach the user, regardless of what the LLM echoes.
+display_content = display_content
+  .split('\n')
+  .filter(line => !/^\s*(PRICE|NO-PLAY|NUMBERS|FORMAT) RULE:|Internal guidance/i.test(line))
+  .join('\n');
+
 const source    = (wh && wh.test) ? 'test' : 'app';
 const game_date = (wh && wh.targetDate) ? wh.targetDate : (fx && fx.gameday) ? fx.gameday : null;
 const kickoff   = (fx && fx.gameday && fx.gametime) ? (fx.gameday + 'T' + fx.gametime + ':00Z') : null;
