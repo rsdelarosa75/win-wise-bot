@@ -155,9 +155,14 @@ for (const b of (best.bookmakers || [])) {
 }
 shop.consensus_total = median(totalPoints);
 
+// Once a game kicks off, the Odds API returns IN-GAME prices. The pregame engine
+// must not price those (it mistook a live Seahawks -7.5 +125 for a STRONG EDGE).
+const game_started = !!best.commence_time && new Date(best.commence_time).getTime() <= Date.now();
+
 return [{
   json: {
     ...shop,
+    game_started, odds_commence_time: best.commence_time || null,
     odds_home_team: best.home_team, odds_away_team: best.away_team,
     book_away_ml, book_home_ml, book_away_spread, book_home_spread, book_away_spread_price, book_home_spread_price,
     odds_favorite_id: oddsFavoriteId,
