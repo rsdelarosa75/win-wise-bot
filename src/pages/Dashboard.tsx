@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Sun, Moon } from "lucide-react";
 import { TelegramAnalyses } from "@/components/ui/telegram-analyses";
 import { LiveOdds } from "@/components/ui/live-odds";
+import { BobbysBoard } from "@/components/ui/bobbys-board";
 import { Card } from "@/components/ui/card";
 import type { GameOdds } from "@/components/ui/live-odds";
 import { useTheme } from "@/hooks/use-theme";
@@ -83,6 +84,9 @@ const Dashboard = ({ onPicksTabClick, onGameSelect }: DashboardProps) => {
           ))}
         </div>
       </div>
+
+      {/* Bobby's Board (hidden until the hourly board job has run) */}
+      <BobbysBoard onGameSelect={onGameSelect} />
 
       {/* Live Odds */}
       <div>

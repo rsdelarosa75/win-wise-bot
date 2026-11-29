@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import {
   LineChart,
@@ -66,7 +66,14 @@ interface TrackerProps {
 }
 
 const Tracker = ({ onBack }: TrackerProps = {}) => {
-  const { picks, loading, updateResult } = usePicks();
+  const { picks: allPicks, loading, updateResult } = usePicks();
+  // Plays (price edges) and Leans (Bobby's opinion on a pass) keep separate records.
+  const [kind, setKind] = useState<"all" | "play" | "lean">("all");
+  const isLean = (bt: string | null) => (bt ?? "").toLowerCase().startsWith("lean");
+  const picks = useMemo(
+    () => kind === "all" ? allPicks : allPicks.filter((p) => (kind === "lean") === isLean(p.bet_type)),
+    [allPicks, kind],
+  );
 
   const wins = useMemo(
     () => picks.filter((p) => p.result === "win").length,
@@ -148,6 +155,26 @@ const Tracker = ({ onBack }: TrackerProps = {}) => {
         </button>
         <h1 className="text-2xl font-bold">Season Tracker</h1>
       </div>
+
+      {/* Plays vs Leans */}
+      <div className="flex gap-2" role="tablist" aria-label="Record type">
+        {([["all", "All"], ["play", "🎲 Plays"], ["lean", "👀 Leans"]] as const).map(([k, label]) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={kind === k}
+            onClick={() => setKind(k)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+              kind === k ? "bg-primary text-primary-foreground border-primary" : "bg-background/50 text-muted-foreground border-border/50"
+            }`}
+          >
+            {label} <span className="opacity-70">({k === "all" ? allPicks.length : allPicks.filter((p) => (k === "lean") === isLean(p.bet_type)).length})</span>
+          </button>
+        ))}
+      </div>
+      {kind === "lean" && (
+        <p className="text-[11px] text-muted-foreground -mt-3">Leans are Bobby's opinion on games with no price edge. Plays should beat leans over time; this is how you check.</p>
+      )}
 
       {/* HEADER STATS — 4 cards */}
       <div className="grid grid-cols-2 gap-2">
