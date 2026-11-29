@@ -118,6 +118,15 @@ const shop = {
   best_away_spread: bestAwaySp ? bestAwaySp.point : null, best_away_spread_price: bestAwaySp ? bestAwaySp.price : null, best_away_spread_book: bestAwaySp ? bestAwaySp.book : null,
 };
 
+// ---- v4: totals consensus (for Bobby's projected score) ----
+const totalPoints = [];
+for (const b of (best.bookmakers || [])) {
+  const t = (b.markets || []).find(m => m.key === 'totals');
+  const over = t && (t.outcomes || []).find(o => o.name === 'Over');
+  if (over && typeof over.point === 'number') totalPoints.push(over.point);
+}
+shop.consensus_total = median(totalPoints);
+
 return [{
   json: {
     ...shop,
