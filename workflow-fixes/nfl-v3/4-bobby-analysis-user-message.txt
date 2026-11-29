@@ -85,6 +85,8 @@
     '- FINAL EDGE STATEMENT: when there is an edge, say in one sentence where the price is wrong (which book or Kalshi vs the consensus, and by how much). When there is none, say the market has it priced right.',
     "- PRICE RULE (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): " + (['STRONG EDGE','EDGE DETECTED','SLIGHT VALUE'].includes(mv.verdict_tier) ? 'whenever the take or a key factor names the bet or its price, use the HEADLINE price and venue verbatim (' + mv.headline_bet + '). If you reference a sportsbook price for contrast, label it explicitly, e.g. \"-122 at the book\". Never state a bare price that differs from the headline.' : 'this game is a pass \u2014 do NOT name, suggest, or hint at any bet (no \"if you need action\", no \"least bad angle\", no \"small stab\"). The only prices you may mention are the line triggers (when a side becomes a play).'),
     '- NUMBERS RULE (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): never calculate any number yourself; every probability, price, fair line, edge and EV you mention must appear in MARKET VALUE above \u2014 quote it exactly.',
+    "- BOBBY'S CALL (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): MARKET VALUE gives a projected score (BOBBY CALL). Output it verbatim on the call line. It is the market's expected result, not a bet; never present it as value.",
+    "- LEAN (INTERNAL ONLY \u2014 never quote, label, or paraphrase this bullet in your output): if is_play is false, choose exactly ONE of the LEAN OPTIONS, copied verbatim, based on game factors (injuries, rest, matchup, weather), and give a one-sentence reason. A lean is not an edge: never call it value, never give it a price edge, and always label it '(lean, not an edge)'. If is_play is true, skip the lean line; the play is the pick.",
     '',
     'SPORTSBOOK ODDS (matched to this nflverse game — use these first):',
     odds,
@@ -129,6 +131,10 @@
     '',
     (mv.headline_str || '\u26AA NO EDGE'),
     '',
+    '📣 **BOBBY\'S CALL:** ' + (mv.call_str || 'n/a'),
+    '',
+    ...(mv.is_play ? [] : ['👀 **BOBBY\'S LEAN:** <one option from: ' + (mv.lean_options || []).join(' OR ') + '> \u2014 <one-sentence reason> (lean, not an edge)']),
+    '',
     "🧭 **BOBBY'S TAKE:** 2-3 sentences in Bobby's voice (per the system prompt) — calm, plainspoken, numbers and conviction, honest about uncertainty; no hype, no catchphrases, no \"lock\". Refer to the bet naturally in prose (e.g. \"the Saints moneyline at -121\") — do NOT paste the headline block or the full \"Team — Moneyline X (venue)\" string. State any trigger concretely (e.g. \"if the spread drops to -1, it becomes a play\"), never vaguely.",
     '**KEY FACTORS:** 3-4 factors, each on its OWN single line beginning directly with the icon \u2705 (supports) / \u26A0\uFE0F (against) / \uD83D\uDCC8 (neutral) — the icon IS the bullet, so NO leading dash and NO line break between the icon and its text. Keep them clinical and precise. Never cite the power-rating gap as a factor or an edge. For an edge, name the price source (e.g. Ravens +300 at Bovada vs +255 consensus).' + (mv.kalshi_factor ? ' Include this Kalshi line VERBATIM as one factor: ' + JSON.stringify(mv.kalshi_factor) : ' Do NOT add a Kalshi factor (no usable market).'),
     '**Becomes a play at:** ' + (mv.triggers_str || 'n/a'),
@@ -158,7 +164,7 @@
     '',
     '⚠️ **LINE ALERT:** Odds sourced from ' + lineAlertSrc + ' — verify current lines before betting as they may have moved. Inactives post about 90 minutes before kickoff and are not reflected here.',
     "FINALLY, append this machine-readable footer as the LAST line with nothing after it (engine fills the deterministic fields; you fill take and key_factors):",
-    "PICK_JSON: {\"tier\":\"Strong Play|Lean|Fair Line|Stay Away (engine sets this; you may only lower it)\",\"pick_type\":\"spread|moneyline|total|none\",\"side\":\"full team name, over/under, or none\",\"confidence\":\"High|Medium|Low\",\"verdict_tier\":\"copy MARKET VALUE verdict_tier\",\"headline_bet\":\"copy MARKET VALUE headline_bet\",\"bobby_pct\":\"copy MARKET VALUE bobby_pct\",\"breakeven_pct\":\"copy MARKET VALUE breakeven_pct\",\"edge_pct\":\"copy MARKET VALUE edge_pct_head\",\"edge_meter\":\"copy MARKET VALUE edge_meter\",\"bobby_side\":\"copy best_side\",\"bobby_market\":\"copy best_market\",\"bobby_price\":\"copy headline_price\",\"take\":\"your 2-3 sentence take\",\"key_factors\":[\"one per factor with its leading icon\"]}"  ];
+    "PICK_JSON: {\"tier\":\"Strong Play|Lean|Fair Line|Stay Away (engine sets this; you may only lower it)\",\"pick_type\":\"spread|moneyline|total|none\",\"side\":\"full team name, over/under, or none\",\"confidence\":\"High|Medium|Low\",\"verdict_tier\":\"copy MARKET VALUE verdict_tier\",\"headline_bet\":\"copy MARKET VALUE headline_bet\",\"bobby_pct\":\"copy MARKET VALUE bobby_pct\",\"breakeven_pct\":\"copy MARKET VALUE breakeven_pct\",\"edge_pct\":\"copy MARKET VALUE edge_pct_head\",\"edge_meter\":\"copy MARKET VALUE edge_meter\",\"bobby_side\":\"copy best_side\",\"bobby_market\":\"copy best_market\",\"bobby_price\":\"copy headline_price\",\"take\":\"your 2-3 sentence take\",\"key_factors\":[\"one per factor with its leading icon\"],\"lean\":\"the lean option you chose, or none\"}"  ];
 
   return L.join(NL);
 })() }}

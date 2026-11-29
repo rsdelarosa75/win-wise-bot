@@ -100,7 +100,7 @@ display_content = display_content.replace(/\n*PICK_JSON:\s*\{[\s\S]*$/i, '').tri
 // bug can never reach the user, regardless of what the LLM echoes.
 display_content = display_content
   .split('\n')
-  .filter(line => !/^\s*(PRICE|NO-PLAY|NUMBERS|FORMAT) RULE:|Internal guidance/i.test(line))
+  .filter(line => !/^\s*(PRICE|NO-PLAY|NUMBERS|FORMAT) RULE:|Internal guidance|<one option from:/i.test(line))
   .join('\n');
 
 const source    = (wh && wh.test) ? 'test' : 'app';

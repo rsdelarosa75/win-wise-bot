@@ -2,7 +2,7 @@
 // message content so a prompt-template bug can never reach the user, regardless
 // of what the LLM echoes. Passes every other field through unchanged.
 const items = $input.all();
-const RULE_RE = /^\s*(PRICE|NO-PLAY|NUMBERS|FORMAT) RULE:|Internal guidance/i;
+const RULE_RE = /^\s*(PRICE|NO-PLAY|NUMBERS|FORMAT) RULE:|Internal guidance|<one option from:/i;
 
 return items.map(item => {
   const json = { ...item.json };
