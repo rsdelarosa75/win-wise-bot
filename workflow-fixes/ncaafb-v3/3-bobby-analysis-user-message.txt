@@ -71,8 +71,8 @@
     'MARKET VALUE (deterministic — use these numbers VERBATIM, do NOT recompute or contradict them):\n' + mvStr + '\n\n' +
     'Provide in this EXACT format — plain text only, NO LaTeX, NO math symbols, NO brackets. Start DIRECTLY with this HEADLINE block, then output the BOBBY\'S PICK, CONFIDENCE and Becomes-a-play lines EXACTLY as given:\n\n' +
     (mv.headline_str || '⚪ **NO EDGE**') + '\n\n' +
-    '📣 **BOBBY\'S CALL:** ' + (mv.call_str || 'n/a') + '\n\n' +
-    (mv.is_play ? '' : '👀 **BOBBY\'S LEAN:** <one option from: ' + (mv.lean_options || []).join(' OR ') + '> \u2014 <one-sentence reason> (lean, not an edge)\n\n') +
+    (mv.call_str ? '📣 **BOBBY\'S CALL:** ' + mv.call_str + '\n\n' : '') +
+    ((!mv.is_play && (mv.lean_options || []).length > 0) ? '👀 **BOBBY\'S LEAN:** <one option from: ' + mv.lean_options.join(' OR ') + '> \u2014 <one-sentence reason> (lean, not an edge)\n\n' : '') +
     '🧭 **BOBBY\'S TAKE:** 2-3 sentences in Bobby\'s voice — where the price is wrong (which book or Kalshi vs the consensus, by how much), or that the market has it right. Honest about uncertainty; no hype, no "lock".\n\n' +
     '🎯 **BOBBY\'S PICK:** ' + (['STRONG EDGE','EDGE DETECTED','SLIGHT VALUE'].includes(mv.verdict_tier) ? mv.headline_bet : 'No play — market has it priced right, pass') + '\n\n' +
     '🔥 **CONFIDENCE:** ' + ({ 'STRONG EDGE': 'High', 'EDGE DETECTED': 'Medium' }[mv.verdict_tier] || 'Low') + '\n\n' +
