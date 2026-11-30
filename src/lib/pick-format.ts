@@ -54,9 +54,13 @@ export function parsePick(text: string): ParsedPick | null {
   lines.forEach((l, idx) => {
     const p = plain(l);
     const c = p.match(CALL_RE);
-    if (c && !call) { call = c[1].trim(); consumed.add(idx); return; }
+    // "none"/"n/a" placeholders (e.g. started games) are consumed but never shown.
+    const empty = (v: string) => /^(none|n\/a|na|-|—)\b/i.test(v.trim());
+    if (c && !call) { consumed.add(idx); if (!empty(c[1])) call = c[1].trim(); return; }
     const m = p.match(LEAN_RE);
     if (m && !lean) {
+      consumed.add(idx);
+      if (/^(none|n\/a|na|-|—)\b/i.test(m[1].trim())) return;
       const body = m[1].replace(/\s*\(lean, not an edge\)\s*$/i, "").trim();
       const [opt, ...why] = body.split(/\s+[—–-]\s+/);
       lean = opt.trim();
