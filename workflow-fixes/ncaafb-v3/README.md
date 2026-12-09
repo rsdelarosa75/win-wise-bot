@@ -34,3 +34,19 @@ The output should start with the verdict headline, include `BOBBY'S PICK`, `CONF
 - All books agree → NO EDGE with line triggers.
 - One book off-market (Owls +520 vs about +420) → EDGE DETECTED at that book.
 - Liquid Kalshi rates the **favorite** higher than the books → the edge goes to the **favorite** (v2 would have picked the dog).
+
+## v3.1: bowls and College Football Playoff games (postseason fix)
+**Bug:** `CFB Resolve Week` only looked at regular-season weeks, and `CFBD Get Games` hard-coded
+`seasonType=regular`. Every bowl and CFP game, e.g. Indiana at BYU (CFP first round,
+Dec 18), came back "DATA MISMATCH: no CFBD team matched". `CFBD Get Calendar` and
+`CFBD Get Records` also hard-code `year=2026`, which breaks next season.
+
+**Install:**
+1. **CFB Resolve Week:** replace its code with `5-cfb-resolve-week.js`. It now outputs `seasonType` as well.
+2. **CFBD Get Games** URL:
+   `=https://api.collegefootballdata.com/games?year={{ $('CFB Resolve Week').first().json.year }}&week={{ $('CFB Resolve Week').first().json.week }}&seasonType={{ $('CFB Resolve Week').first().json.seasonType }}&classification=fbs`
+3. **CFBD Get Calendar** and **CFBD Get Records**: replace `year=2026` with the season expression below. January games belong to the previous season.
+   `year={{ (() => { const td = (($('Webhook').first().json.body || {}).targetDate || '').slice(0, 10); const d = /^\d{4}-\d{2}-\d{2}$/.test(td) ? new Date(td + 'T18:00:00Z') : new Date(); return d.getUTCMonth() < 7 ? d.getUTCFullYear() - 1 : d.getUTCFullYear(); })() }}`
+4. Test: `{"sport":"NCAAFB","teams":"Indiana vs BYU","targetDate":"2026-12-18","test":true}`. Expect a real verdict with Call and Lean, not DATA MISMATCH. Also re-test one regular-season date to confirm it still resolves.
+
+**Tested:** the resolver against a CFBD-style calendar. Dec 18, Dec 31 and Jan 19 resolve to postseason week 1, season 2026. Dec 12 resolves to regular week 15, Oct 10 to regular week 7, Aug 25 to regular week 1.
