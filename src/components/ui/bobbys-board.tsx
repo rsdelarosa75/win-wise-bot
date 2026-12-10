@@ -39,8 +39,19 @@ export const BobbysBoard = ({ onGameSelect }: Props) => {
   const [showAlerts, setShowAlerts] = useState(false);
 
   const plays = useMemo(() => games.filter(isBoardPlay), [games]);
-  const watch = useMemo(() => games.filter(g => !isBoardPlay(g) && (g.watch || watched.has(g.game_id))), [games, watched]);
-  const rest = useMemo(() => games.filter(g => !isBoardPlay(g) && !(g.watch || watched.has(g.game_id))), [games, watched]);
+  // On watch: games you starred, plus the 3 closest to becoming a play.
+  const watch = useMemo(() => {
+    const starred = games.filter(g => !isBoardPlay(g) && watched.has(g.game_id));
+    const close = games
+      .filter(g => !isBoardPlay(g) && g.watch && !watched.has(g.game_id))
+      .sort((a, b) => (b.best_edge ?? -99) - (a.best_edge ?? -99))
+      .slice(0, 3);
+    return [...starred, ...close];
+  }, [games, watched]);
+  const rest = useMemo(() => {
+    const shown = new Set(watch.map(g => g.game_id));
+    return games.filter(g => !isBoardPlay(g) && !shown.has(g.game_id));
+  }, [games, watch]);
 
   if (!available || (loading && !games.length) || !games.length) return null; // hidden until the board job runs
 
