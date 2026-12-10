@@ -17,7 +17,7 @@ const REGIONS = process.env.ODDS_REGIONS || 'us';
 const HORIZON_H = parseInt(process.env.BOARD_HORIZON_H || '36', 10);
 const SPORTS = {
   NFL: 'americanfootball_nfl', NCAAFB: 'americanfootball_ncaaf', NBA: 'basketball_nba',
-  WNBA: 'basketball_wnba', NHL: 'icehockey_nhl', MLB: 'baseball_mlb',
+  NCAAB: 'basketball_ncaab', WNBA: 'basketball_wnba', NHL: 'icehockey_nhl', MLB: 'baseball_mlb',
 };
 if (!ODDS_API_KEY || !SERVICE_KEY) { console.error('Missing ODDS_API_KEY or SUPABASE_SERVICE_ROLE_KEY secret.'); process.exit(1); }
 

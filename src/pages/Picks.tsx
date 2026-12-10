@@ -18,10 +18,10 @@ const SUPABASE_URL = "https://mocdziwqxbvjibylqxoz.supabase.co";
 const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1vY2R6aXdxeGJ2amlieWxxeG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEzNzU3MzUsImV4cCI6MjA4Njk1MTczNX0.2nRMRP55DYk8a5WRdK6NHTn4fADmiGH99kqbWo2TquI";
 
-type Sport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA" | "F1";
+type Sport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA" | "NCAAB" | "F1";
 
 const SPORT_EMOJIS: Record<string, string> = {
-  NBA: "🏀", WNBA: "🏀", NHL: "🏒", NFL: "🏈", NCAAFB: "🏈", Soccer: "⚽", MLB: "⚾", F1: "🏎️",
+  NBA: "🏀", NCAAB: "🏀", WNBA: "🏀", NHL: "🏒", NFL: "🏈", NCAAFB: "🏈", Soccer: "⚽", MLB: "⚾", F1: "🏎️",
 };
 
 // Sport order + example placeholders for the manual matchup entry. Follows the
@@ -29,6 +29,7 @@ const SPORT_EMOJIS: Record<string, string> = {
 const MANUAL_SPORTS: Sport[] = [...SPORT_ORDER, "F1"];
 const MATCHUP_PLACEHOLDER: Record<Sport, string> = {
   NBA: "e.g., Lakers vs Warriors",
+  NCAAB: "e.g., Duke vs North Carolina",
   WNBA: "e.g., Liberty vs Aces",
   NHL: "e.g., Panthers vs Oilers",
   NFL: "e.g., Chiefs vs Bills",

@@ -10,7 +10,7 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const WINDOW_MIN = 70;
 const SPORTS = {
   NFL: 'americanfootball_nfl', NCAAFB: 'americanfootball_ncaaf', NBA: 'basketball_nba',
-  WNBA: 'basketball_wnba', NHL: 'icehockey_nhl', MLB: 'baseball_mlb',
+  NCAAB: 'basketball_ncaab', WNBA: 'basketball_wnba', NHL: 'icehockey_nhl', MLB: 'baseball_mlb',
 };
 const PREFERRED_BOOKS = ['draftkings', 'fanduel', 'betmgm', 'williamhill_us', 'espnbet'];
 

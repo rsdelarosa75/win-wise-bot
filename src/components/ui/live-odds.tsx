@@ -29,7 +29,7 @@ export interface GameOdds {
   commenceTime?: string;
 }
 
-type LiveOddsSport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA";
+type LiveOddsSport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA" | "NCAAB";
 
 interface LiveOddsProps {
   sport?: LiveOddsSport;

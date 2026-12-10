@@ -6,9 +6,9 @@ import type { GameOdds } from "@/components/ui/live-odds";
 import { useBoard, isBoardPlay, type BoardGame } from "@/hooks/use-board";
 import { toLocalYmd } from "@/lib/dates";
 
-type Sport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA";
+type Sport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA" | "NCAAB";
 const GOLD = "#F5A100";
-const EMOJI: Record<string, string> = { NFL: "🏈", NCAAFB: "🏈", NBA: "🏀", WNBA: "🏀", NHL: "🏒", MLB: "⚾" };
+const EMOJI: Record<string, string> = { NFL: "🏈", NCAAFB: "🏈", NBA: "🏀", NCAAB: "🏀", WNBA: "🏀", NHL: "🏒", MLB: "⚾" };
 
 const nick = (t: string) => t.trim().split(" ").pop() ?? t;
 const am = (n: number | null) => (n == null ? "n/a" : n > 0 ? `+${n}` : `${n}`);

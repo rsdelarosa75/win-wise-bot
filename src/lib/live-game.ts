@@ -5,12 +5,12 @@ import { toLocalYmd } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 
 const ODDS_SPORT_KEY: Record<string, string> = {
-  NBA: 'basketball_nba', WNBA: 'basketball_wnba', NHL: 'icehockey_nhl', MLB: 'baseball_mlb',
+  NBA: 'basketball_nba', NCAAB: 'basketball_ncaab', WNBA: 'basketball_wnba', NHL: 'icehockey_nhl', MLB: 'baseball_mlb',
   NFL: 'americanfootball_nfl', NCAAFB: 'americanfootball_ncaaf', Soccer: 'soccer_fifa_world_cup',
 };
 const ESPN_PATH: Record<string, string> = {
   NFL: 'football/nfl', NCAAFB: 'football/college-football', NBA: 'basketball/nba',
-  WNBA: 'basketball/wnba', NHL: 'hockey/nhl', MLB: 'baseball/mlb',
+  NCAAB: 'basketball/mens-college-basketball', WNBA: 'basketball/wnba', NHL: 'hockey/nhl', MLB: 'baseball/mlb',
 };
 const PREFERRED_BOOKS = ['draftkings', 'fanduel', 'betmgm', 'williamhill_us', 'espnbet'];
 
@@ -153,7 +153,8 @@ export async function fetchEspnGameState(sport: string, team1: string, team2: st
   const path = ESPN_PATH[sport];
   if (!path) return null;
   const ymd = toLocalYmd(commenceIso).replace(/-/g, '');
-  const extra = sport === 'NCAAFB' ? '&groups=80&limit=300' : '&limit=200';
+  // College scoreboards only list ranked/featured games by default; ask for all of D-I.
+  const extra = sport === 'NCAAFB' ? '&groups=80&limit=300' : sport === 'NCAAB' ? '&groups=50&limit=400' : '&limit=200';
   const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${ymd}${extra}`);
   if (!res.ok) return null;
   const data = await res.json() as { events?: EspnEvent[] };
