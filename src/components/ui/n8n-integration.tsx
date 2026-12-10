@@ -1132,9 +1132,10 @@ const renderAnalysis = (text: string) => {
     </div>
   );
 };
-type Sport = "NBA" | "MLB" | "WNBA" | "NHL" | "NFL" | "NCAAFB" | "Soccer" | "F1";
+type Sport = "NBA" | "NCAAB" | "MLB" | "WNBA" | "NHL" | "NFL" | "NCAAFB" | "Soccer" | "F1";
 const SPORT_CONFIG: Record<Sport, { webhookUrl: string }> = {
   NBA:    { webhookUrl: "https://eleven48ai.app.n8n.cloud/webhook/nba-picks"    },
+  NCAAB:  { webhookUrl: "https://eleven48ai.app.n8n.cloud/webhook/ncaab-picks"  },
   MLB:    { webhookUrl: "https://eleven48ai.app.n8n.cloud/webhook/mlb-picks"    },
   WNBA:   { webhookUrl: "https://eleven48ai.app.n8n.cloud/webhook/wnba-picks"   },
   NHL:    { webhookUrl: "https://eleven48ai.app.n8n.cloud/webhook/nhl-picks"    },
@@ -1241,6 +1242,11 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
           text: ncaafbPromptText,
           prompt: ncaafbPromptText,
         };
+      } else if (currentSport === "NCAAB") {
+        // College basketball: the n8n workflow fetches and line-shops its own odds;
+        // the Live Odds card price is passed along as context.
+        if (odds) oddsPayload = formatGameOddsProp(odds);
+        if (oddsPayload) sportPayload = { odds: oddsPayload };
       } else if (currentSport === "WNBA") {
         console.log('[DEBUG] odds prop received:', odds);
         if (odds) oddsPayload = formatGameOddsProp(odds);
@@ -1581,6 +1587,7 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
               placeholder={
                 sport === "MLB"    ? "e.g., Red Sox vs Yankees"    :
                 sport === "WNBA"   ? "e.g., Liberty vs Aces"       :
+                sport === "NCAAB"  ? "e.g., Duke vs North Carolina" :
                 sport === "NHL"    ? "e.g., Panthers vs Oilers"    :
                 sport === "NFL"    ? "e.g., Chiefs vs Bills"        :
                 sport === "NCAAFB" ? "e.g., Alabama vs Georgia"    :
@@ -1627,7 +1634,7 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
         <Card className="p-8 bg-gradient-to-br from-card to-card/50 border-primary/20 overflow-hidden">
           <div className="flex flex-col items-center justify-center gap-4 py-4">
             <span className="text-6xl animate-bounce">
-              {({ NBA: "🏀", MLB: "⚾", WNBA: "🏀", NHL: "🏒", NFL: "🏈", NCAAFB: "🏈", Soccer: "⚽", F1: "🏎️" } as Record<string, string>)[sport] ?? "🎲"}
+              {({ NBA: "🏀", NCAAB: "🏀", MLB: "⚾", WNBA: "🏀", NHL: "🏒", NFL: "🏈", NCAAFB: "🏈", Soccer: "⚽", F1: "🏎️" } as Record<string, string>)[sport] ?? "🎲"}
             </span>
             <p className="text-sm font-medium text-foreground/80 text-center transition-all duration-500">
               {LOADING_MESSAGES[loadingMsgIdx]}
@@ -1641,7 +1648,7 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
           {/* Card header */}
           <div className="flex items-center gap-2 px-4 pt-4 pb-0 shrink-0">
             <span className="text-base leading-none">
-              {({ NBA: "🏀", MLB: "⚾", WNBA: "🏀", NHL: "🏒", NFL: "🏈", NCAAFB: "🏈", Soccer: "⚽", F1: "🏎️" } as Record<string, string>)[sport] ?? "🎲"}
+              {({ NBA: "🏀", NCAAB: "🏀", MLB: "⚾", WNBA: "🏀", NHL: "🏒", NFL: "🏈", NCAAFB: "🏈", Soccer: "⚽", F1: "🏎️" } as Record<string, string>)[sport] ?? "🎲"}
             </span>
             <h3 className="text-sm font-semibold">Bobby's Pick</h3>
             <span className="ml-auto text-xs text-muted-foreground">

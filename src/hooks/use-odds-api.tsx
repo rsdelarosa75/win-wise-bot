@@ -37,11 +37,12 @@ interface ProcessedGame {
   status: 'win' | 'neutral' | 'loss';
 }
 
-type OddsSport = "NBA" | "MLB" | "WNBA" | "NHL" | "NFL" | "NCAAFB" | "Soccer";
+type OddsSport = "NBA" | "NCAAB" | "MLB" | "WNBA" | "NHL" | "NFL" | "NCAAFB" | "Soccer";
 
 const SPORT_CONFIGS: Record<OddsSport, { key: string; markets: string }> = {
   NBA:    { key: 'basketball_nba',           markets: 'h2h,spreads' },
   MLB:    { key: 'baseball_mlb',             markets: 'h2h,spreads,totals' },
+  NCAAB:  { key: 'basketball_ncaab',         markets: 'h2h,spreads' },
   WNBA:   { key: 'basketball_wnba',          markets: 'h2h,spreads' },
   NHL:    { key: 'icehockey_nhl',            markets: 'h2h,spreads' },
   NFL:    { key: 'americanfootball_nfl',     markets: 'h2h,spreads' },

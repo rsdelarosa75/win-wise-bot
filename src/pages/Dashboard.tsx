@@ -8,7 +8,7 @@ import type { GameOdds } from "@/components/ui/live-odds";
 import { useTheme } from "@/hooks/use-theme";
 import { SPORT_ORDER, DEFAULT_SPORT } from "@/lib/sports";
 
-type Sport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA";
+type Sport = "Soccer" | "NHL" | "WNBA" | "MLB" | "NFL" | "NCAAFB" | "NBA" | "NCAAB";
 
 interface DashboardProps {
   onPicksTabClick: () => void;
@@ -24,7 +24,7 @@ const getGreeting = () => {
 
 // Emoji per sport; pill order/content is derived from the shared SPORT_ORDER.
 const SPORT_EMOJI: Record<Sport, string> = {
-  NFL: "🏈", NCAAFB: "🏈", MLB: "⚾", NBA: "🏀", NHL: "🏒", WNBA: "🏀", Soccer: "⚽",
+  NFL: "🏈", NCAAFB: "🏈", MLB: "⚾", NBA: "🏀", NCAAB: "🏀", NHL: "🏒", WNBA: "🏀", Soccer: "⚽",
 };
 const SPORT_BUTTONS: { sport: Sport; emoji: string; label: string }[] =
   SPORT_ORDER.map((sport) => ({ sport, emoji: SPORT_EMOJI[sport], label: sport }));

@@ -7,8 +7,8 @@
 
 export const TIER = { strong: 4.0, edge: 2.0, slight: 0.75 }; // win-prob pts above break-even
 export const WATCH_FROM = 0.0;   // a book already at/better than fair, just short of a play -> "on watch"
-const DEFAULT_TOTAL = { NFL: 44.5, NCAAFB: 55.5, NBA: 228, WNBA: 165, NHL: 6, MLB: 8.5 };
-const MARGIN_SPORTS = ['NFL', 'NCAAFB', 'NBA', 'WNBA'];   // spread-based projected margin
+const DEFAULT_TOTAL = { NFL: 44.5, NCAAFB: 55.5, NBA: 228, NCAAB: 145, WNBA: 165, NHL: 6, MLB: 8.5 };
+const MARGIN_SPORTS = ['NFL', 'NCAAFB', 'NBA', 'NCAAB', 'WNBA'];   // spread-based projected margin
 const PLAY_TIERS = ['STRONG EDGE', 'EDGE DETECTED', 'SLIGHT VALUE'];
 
 export const implied = o => (o > 0 ? 100 / (o + 100) : Math.abs(o) / (Math.abs(o) + 100));

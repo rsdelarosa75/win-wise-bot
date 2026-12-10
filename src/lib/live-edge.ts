@@ -7,15 +7,15 @@
 // left to an LLM.
 //
 // Models
-//   NFL / NCAAFB / NBA / WNBA  — normal final-margin model (Stern): expected
+//   NFL / NCAAFB / NBA / NCAAB / WNBA — normal final-margin model (Stern): expected
 //     margin scales with time left, SD scales with sqrt(time left).
 //   NHL / MLB                  — Poisson scoring for the time left; ties go to
 //     the side more likely to score next (sudden-death OT / extras).
 // ============================================================================
 
-export type LiveSport = 'NFL' | 'NCAAFB' | 'NBA' | 'WNBA' | 'NHL' | 'MLB';
+export type LiveSport = 'NFL' | 'NCAAFB' | 'NBA' | 'NCAAB' | 'WNBA' | 'NHL' | 'MLB';
 
-export const LIVE_SUPPORTED: readonly string[] = ['NFL', 'NCAAFB', 'NBA', 'WNBA', 'NHL', 'MLB'];
+export const LIVE_SUPPORTED: readonly string[] = ['NFL', 'NCAAFB', 'NBA', 'NCAAB', 'WNBA', 'NHL', 'MLB'];
 
 export const LIVE_CONFIG = {
   MIN_EDGE: 3.0,       // win-prob points needed to call a play
@@ -24,7 +24,7 @@ export const LIVE_CONFIG = {
 };
 
 // Full-game final-margin standard deviation, in points.
-const SIGMA: Record<string, number> = { NFL: 13.45, NCAAFB: 16.0, NBA: 12.0, WNBA: 11.0 };
+const SIGMA: Record<string, number> = { NFL: 13.45, NCAAFB: 16.0, NBA: 12.0, NCAAB: 11.0, WNBA: 11.0 };
 // Fallback pregame totals when no total is available.
 const DEFAULT_TOTAL: Record<string, number> = { NHL: 6.0, MLB: 8.5 };
 
@@ -214,7 +214,7 @@ export function computeLiveEdge(i: LiveEdgeInput): LiveEdgeResult {
 
 // ── game clock → fraction of regulation remaining ───────────────────────────
 const CLOCK_FORMAT: Record<string, [periods: number, secondsPerPeriod: number]> = {
-  NFL: [4, 900], NCAAFB: [4, 900], NBA: [4, 720], WNBA: [4, 600], NHL: [3, 1200],
+  NFL: [4, 900], NCAAFB: [4, 900], NBA: [4, 720], NCAAB: [2, 1200], WNBA: [4, 600], NHL: [3, 1200],
 };
 
 export function remainingFraction(
