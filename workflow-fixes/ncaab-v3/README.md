@@ -22,7 +22,7 @@ The app side (pill, Live Odds, Bobby's Board, Live Pick, webhook `ncaab-picks`) 
 6. **Clean Output:** paste `4-clean-output.js`.
 7. **Send Response:** set the confidence expression to read `$('Market Value')` (it was `$('NBA Market Value')`).
 8. **News (Get News / Get Team News):** change the query from NBA to college basketball, e.g. `"college basketball" AND (<away> OR <home>)`, using the NewsAPI credential.
-9. **Kalshi:** if the Kalshi cache has men's college basketball game markets, point "Match Kalshi Teams" at them. If it doesn't, leave Kalshi off (`kalshi_available: false`). The engine works without it.
+9. **Kalshi:** see *Kalshi for NCAAB* below. Until that is installed, Kalshi stays off (`kalshi_available: false`) and the engine still works.
 10. **Activate** the workflow, then test 3 times on a game tonight, e.g. `{"sport":"NCAAB","teams":"Duke vs UNC","test":true}`. Expect a tier headline, full-name Call, one Lean on a pass, no leaked instructions and no `<...>` placeholders.
 
 ## Tested (Node harness, mocked inputs)
@@ -32,3 +32,29 @@ The app side (pill, Live Odds, Bobby's Board, Live Pick, webhook `ncaab-picks`) 
 - The prompt drops back-to-back and adds Home Court.
 - Cleanup strips unfilled placeholders.
 - Live picks: 40-minute clock (halftime = 50% left) and the college margin model.
+
+## Kalshi for NCAAB (v3.1)
+**Cache job ("Kalshi Odds Cache Refresh"):**
+- Add **Get Kalshi NCAAB**: GET `https://external-api.kalshi.com/trade-api/v2/markets?status=open&limit=1000&series_ticker=<MEN'S CBB GAME SERIES>`.
+  - Look the series up on Kalshi's API first. `KXNCAABBGAME` is college **baseball**. Don't use a women's series either.
+  - About 350 teams play, so add `max_close_ts` (now + 4 days) or paginate with `cursor`.
+- Add **Save NCAAB to Cache**: same as Save NBA, with `sport: 'NCAAB'`.
+
+**NCAAB workflow:**
+- "Match Kalshi Teams" = `5-match-kalshi-teams.js`.
+- "Market Value" = the updated `1-market-value.js`.
+
+**How the matcher stays safe for college teams:**
+- Both teams must match the same Kalshi game, at full-name level or school plus mascot.
+  - "Iowa" never grabs Iowa State.
+  - "Miami" never grabs Miami (OH).
+  - "North Carolina" never grabs NC State or A&T.
+- Ties on close time are skipped as ambiguous.
+- When the same pair plays twice, it uses the meeting on the requested date.
+- Home/away comes from Kalshi's own "Away at Home" title, not from the order the user typed. `yes_is_home` is set from that.
+  - Neutral-site or unclear titles get `null`, and Market Value falls back to its name check.
+
+**Tested:**
+- 12/12 match cases. Unclear matches return no match, so Kalshi stays off for that game.
+- Two meetings in one season: each date picks the right game and real home team.
+- Iowa St @ Iowa end to end: fair home 41%, not flipped.
