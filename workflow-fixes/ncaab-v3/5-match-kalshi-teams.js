@@ -70,19 +70,16 @@ try {
     if (!best) kalshiStatus = 'no Kalshi game matched both teams';
     else if (best.ambiguous) kalshiStatus = 'ambiguous Kalshi match: skipped';
     else {
-      // Real venue from Kalshi's title ("Away at Home"), not from how the user typed the matchup.
-      // The Odds API's home team is the real home team, so orientation must match the venue.
-      let venueHome = null;
-      const title = best.ms[0].title || '';
-      const at = title.replace(/\s*winner\??\s*$/i, '').split(/\s+at\s+/i);
-      if (at.length === 2) {
-        const h = [best.awaySide, best.homeSide].find(side => score(at[1], side) >= 2 && score(at[0], side) < 2);
-        if (h) venueHome = h;
-      }
-      const homeSideReal = venueHome || best.homeSide;
-      const homeMarket = best.ms.find(m => m.yes_sub_title === homeSideReal) || best.ms[0];
-      // null (neutral site / unclear title) lets Market Value fall back to its own name check
-      const yesIsHome = venueHome ? homeMarket.yes_sub_title === homeSideReal : null;
+      // Home/away is already correct from the pairing above (it matched Kalshi's two
+      // labels against the Odds API's away/home strings) -- no need to parse Kalshi's
+      // title text, which is just "<Team> wins", not "<Away> at <Home>" as previously assumed.
+      // (That assumption left yes_is_home null on every real market, which then fell
+      // through to a plain .toLowerCase() name check with no "State"/"St." normalization --
+      // flipping orientation for every "State" school once its market got liquid enough
+      // to blend, e.g. Ohio State, Michigan State, Florida State, Colorado State.)
+      const homeMarket = best.ms.find(m => m.yes_sub_title === best.homeSide) || best.ms[0];
+      const yesIsHome = homeMarket.yes_sub_title === best.homeSide;
+      const awayLabel = yesIsHome ? best.awaySide : best.homeSide;
       const yesDollars = homeMarket.yes_bid_dollars ?? homeMarket.last_price_dollars ?? null;
       const noDollars = homeMarket.no_bid_dollars ?? null;
       if (yesDollars !== null) {
@@ -90,8 +87,8 @@ try {
         const noProb = noDollars !== null ? parseFloat(noDollars) * 100 : 100 - yesProb;
         kalshiEdge = {
           market: homeMarket.title, ticker: homeMarket.ticker,
-          yes_team: homeMarket.yes_sub_title || homeSideReal,
-          no_team: homeMarket.no_sub_title || (homeSideReal === best.homeSide ? best.awaySide : best.homeSide),
+          yes_team: homeMarket.yes_sub_title || best.homeSide,
+          no_team: awayLabel,
           yes_is_home: yesIsHome,
           yes_implied_pct: yesProb.toFixed(1), no_implied_pct: noProb.toFixed(1),
           yes_bid_dollars: parseFloat(yesDollars).toFixed(2),

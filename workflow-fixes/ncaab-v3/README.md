@@ -51,8 +51,7 @@ The app side (pill, Live Odds, Bobby's Board, Live Pick, webhook `ncaab-picks`) 
   - "North Carolina" never grabs NC State or A&T.
 - Ties on close time are skipped as ambiguous.
 - When the same pair plays twice, it uses the meeting on the requested date.
-- Home/away comes from Kalshi's own "Away at Home" title, not from the order the user typed. `yes_is_home` is set from that.
-  - Neutral-site or unclear titles get `null`, and Market Value falls back to its name check.
+- Home/away comes from the team-pairing match itself (against the Odds API's away/home strings), not from Kalshi's title text -- real titles are just `"<Team> wins"`, not `"<Away> at <Home>"`. `yes_is_home` is set directly from that pairing, so it's always a real boolean, never null.
 
 **Tested:**
 - 12/12 match cases. Unclear matches return no match, so Kalshi stays off for that game.
