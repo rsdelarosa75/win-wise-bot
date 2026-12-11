@@ -14,6 +14,13 @@ export interface SavedPick {
   bet_type: string | null;
   result: "win" | "loss" | "push" | null;
   created_at: string;
+  // Closing line value, filled in by scripts/grade-clv.mjs once the game starts
+  clv_status?: "pending" | "graded" | "no_close" | "unmatched" | "n/a" | null;
+  clv_pts?: number | null;          // + = your price beat the closing line (win-prob pts)
+  clv_line_diff?: number | null;    // points better than the closing spread/total
+  close_line?: number | null;
+  close_fair?: number | null;
+  clv_price_assumed?: boolean | null;
 }
 
 export interface SavePickData {
