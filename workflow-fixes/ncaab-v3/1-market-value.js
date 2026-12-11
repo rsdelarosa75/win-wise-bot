@@ -80,7 +80,26 @@ try {
     const nickOf = s => n(s).trim().split(/\s+/).pop();
     // the yes leg is usually the home team; flip if Kalshi's yes side is the away team
     // Trust the matcher's explicit orientation; name-guessing fails for Iowa vs Iowa State.
-    const yesIsHome = typeof ke.yes_is_home === 'boolean' ? ke.yes_is_home : (n(hName).includes(n(ke.yes_team)) || n(ke.yes_team).includes(nickOf(hName)));
+    // Orient Kalshi against the ODDS API's home/away (hName/aName), never against the order the
+    // user typed: Match Kalshi Teams runs before Match Odds, so its yes_is_home is relative to the
+    // typed order and flips whenever the home team is typed first. College names need the same
+    // normalization as Match Odds ("Iowa St." = "Iowa State", "Miami (OH)").
+    const cn = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, ' ').replace(/\bsaint\b/g, 'st').replace(/\bstate\b/g, 'st')
+      .replace(/\s+/g, ' ').trim();
+    const sim = (k, t) => { // how well Kalshi's label k names team t (Odds API full name)
+      const a = cn(k), b = cn(t);
+      if (!a || !b) return 0;
+      if (a === b) return 3;
+      if (b.startsWith(a + ' ')) return 2;                       // "iowa st" vs "iowa st cyclones"
+      const A = new Set(a.split(' ')), B = new Set(b.split(' '));
+      let inter = 0; A.forEach(w => { if (B.has(w)) inter++; });
+      return inter / (A.size + B.size - inter);                    // token overlap, 0..1
+    };
+    const sYesHome = sim(ke.yes_team, hName) + sim(ke.no_team, aName);
+    const sYesAway = sim(ke.yes_team, aName) + sim(ke.no_team, hName);
+    if (Math.abs(sYesHome - sYesAway) < 0.5) throw new Error('kalshi orientation unclear'); // skip Kalshi, never guess
+    const yesIsHome = sYesHome > sYesAway;
     const yes = parseFloat(ke.yes_implied_pct), no = parseFloat(ke.no_implied_pct);
     if (!isNaN(yes) && !isNaN(no)) {
       kAvail = true;
