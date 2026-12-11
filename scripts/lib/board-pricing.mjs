@@ -6,6 +6,18 @@
 // Kalshi isn't blended here (the n8n pick adds it when you open a game).
 
 export const TIER = { strong: 4.0, edge: 2.0, slight: 0.75 }; // win-prob pts above break-even
+export const LONGSHOT_ML = 400; // +400 or longer needs the EDGE tier; no SLIGHT VALUE on longshots
+// Shin devig: books pad longshot prices more than favorites (favorite-longshot bias),
+// so a proportional devig leaves too much win probability on big underdogs.
+// Shin removes the margin unevenly; near pick'em it matches proportional.
+export const shinHome = (h, a) => {
+  const S = h + a; if (!(S > 1)) return h / S;
+  const f = (q, z) => (Math.sqrt(z * z + 4 * (1 - z) * q * q / S) - z) / (2 * (1 - z));
+  let lo = 0, hi = 0.4;
+  for (let i = 0; i < 50; i++) { const z = (lo + hi) / 2; (f(h, z) + f(a, z) > 1) ? (lo = z) : (hi = z); }
+  const z = (lo + hi) / 2, ph = f(h, z), pa = f(a, z);
+  return ph / (ph + pa);
+};
 export const WATCH_FROM = 0.0;   // a book already at/better than fair, just short of a play -> "on watch"
 const DEFAULT_TOTAL = { NFL: 44.5, NCAAFB: 55.5, NBA: 228, NCAAB: 145, WNBA: 165, NHL: 6, MLB: 8.5 };
 const MARGIN_SPORTS = ['NFL', 'NCAAFB', 'NBA', 'NCAAB', 'WNBA'];   // spread-based projected margin
@@ -53,7 +65,7 @@ export function priceEvent(sport, ev) {
     const h2h = m.find(x => x.key === 'h2h');
     const a = h2h?.outcomes?.find(o => o.name === ev.away_team), h = h2h?.outcomes?.find(o => o.name === ev.home_team);
     if (a && h && typeof a.price === 'number' && typeof h.price === 'number') {
-      fairs.push(implied(h.price) / (implied(h.price) + implied(a.price)));
+      fairs.push(shinHome(implied(h.price), implied(a.price)));
       if (!bestHome || h.price > bestHome.price) bestHome = { price: h.price, book: title };
       if (!bestAway || a.price > bestAway.price) bestAway = { price: a.price, book: title };
     }
@@ -85,7 +97,9 @@ export function priceEvent(sport, ev) {
   const homeBest = edgeHome >= edgeAway;
   const e = homeBest ? edgeHome : edgeAway;
   row.best_edge = r1(e);
-  row.verdict = e >= TIER.strong ? 'STRONG EDGE' : e >= TIER.edge ? 'EDGE DETECTED' : e >= TIER.slight ? 'SLIGHT VALUE' : 'NO EDGE';
+  const playPrice = homeBest ? bestHome.price : bestAway.price;
+  const minPlay = playPrice >= LONGSHOT_ML ? TIER.edge : TIER.slight;
+  row.verdict = e >= TIER.strong ? 'STRONG EDGE' : e >= TIER.edge ? 'EDGE DETECTED' : e >= minPlay ? 'SLIGHT VALUE' : 'NO EDGE';
   if (PLAY_TIERS.includes(row.verdict)) {
     row.play_side = homeBest ? ev.home_team : ev.away_team;
     row.play_price = homeBest ? bestHome.price : bestAway.price;
