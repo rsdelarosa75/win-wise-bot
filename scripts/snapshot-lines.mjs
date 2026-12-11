@@ -2,8 +2,12 @@
 // `game_lines`. Run every 15 min by .github/workflows/snapshot-lines.yml.
 //
 // Credit use: the Odds API /events list is free; /odds is only called for
-// sports with a game kicking off within WINDOW_MIN, and costs 2 credits
-// (h2h + totals, US region) per call. Empty responses cost nothing.
+// sports with a game kicking off within WINDOW_MIN, and costs 3 credits
+// (h2h + spreads + totals, US region) per call. Empty responses cost nothing.
+//
+// Each save also stores the closing consensus (close_* columns). The last save
+// before start is the closing line that scripts/grade-clv.mjs grades CLV against.
+import { closingConsensus } from './lib/clv.mjs';
 const ODDS_API_KEY = process.env.ODDS_API_KEY;
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mocdziwqxbvjibylqxoz.supabase.co';
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -60,7 +64,7 @@ for (const [sport, key] of Object.entries(SPORTS)) {
   if (soon.length === 0) { console.log(`${sport}: nothing kicking off in ${WINDOW_MIN} min`); continue; }
 
   const oRes = await odds(`${key}/odds`, {
-    regions: 'us', markets: 'h2h,totals', oddsFormat: 'american', dateFormat: 'iso',
+    regions: 'us', markets: 'h2h,spreads,totals', oddsFormat: 'american', dateFormat: 'iso',
     eventIds: soon.map(e => e.id).join(','),
   });
   if (!oRes.ok) { console.warn(`${sport}: odds HTTP ${oRes.status}`); continue; }
@@ -74,6 +78,7 @@ for (const [sport, key] of Object.entries(SPORTS)) {
       game_id: ev.id, sport, away_team: ev.away_team, home_team: ev.home_team,
       commence_time: ev.commence_time, away_ml: line.away, home_ml: line.home,
       total: line.total, book: line.book, updated_at: new Date().toISOString(),
+      ...closingConsensus(ev),
     });
   }
 }

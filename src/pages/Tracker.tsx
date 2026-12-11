@@ -113,6 +113,15 @@ const Tracker = ({ onBack }: TrackerProps = {}) => {
 
   const streakStr = useMemo(() => computeStreak(picks), [picks]);
 
+  // Closing line value: the fastest honest read on whether the edges are real.
+  const clv = useMemo(() => {
+    const g = picks.filter((p) => p.clv_status === "graded" && typeof p.clv_pts === "number");
+    if (!g.length) return null;
+    const avg = g.reduce((s, p) => s + (p.clv_pts as number), 0) / g.length;
+    const beat = g.filter((p) => (p.clv_pts as number) > 0).length;
+    return { n: g.length, avg, beat, pending: picks.filter((p) => p.clv_status === "pending" || p.clv_status == null).length };
+  }, [picks]);
+
   const chartData = useMemo(() => {
     const chronological = [...picks]
       .filter((p) => p.result === "win" || p.result === "loss")
@@ -235,6 +244,34 @@ const Tracker = ({ onBack }: TrackerProps = {}) => {
           </span>
           <span className="text-[10px] text-muted-foreground">current</span>
         </div>
+      </div>
+
+      {/* CLOSING LINE VALUE */}
+      <div className="rounded-xl border border-border bg-card p-3 space-y-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            Closing line value
+          </span>
+          {clv && (
+            <span className="text-[10px] text-muted-foreground tabular-nums">
+              beat the close {clv.beat} of {clv.n}
+            </span>
+          )}
+        </div>
+        {clv ? (
+          <span
+            className="block text-xl font-black tabular-nums leading-none"
+            style={{ color: clv.avg > 0 ? "#F5A100" : clv.avg < 0 ? "#ef4444" : "#888888" }}
+          >
+            {fmtPct(clv.avg)} <span className="text-[10px] font-semibold text-muted-foreground">avg per pick</span>
+          </span>
+        ) : (
+          <span className="block text-sm font-semibold text-muted-foreground">Grading starts when your saved games tip off</span>
+        )}
+        <p className="text-[10px] leading-relaxed text-muted-foreground">
+          How your price compared with the final market before the game. Positive over a few hundred picks
+          means real edges, even through losing streaks.{clv && clv.n < 100 ? ` ${clv.n} graded so far; it gets trustworthy past ~100.` : ""}
+        </p>
       </div>
 
       {/* PERFORMANCE CHART */}
@@ -360,6 +397,16 @@ const Tracker = ({ onBack }: TrackerProps = {}) => {
                 <div className="flex items-center justify-between gap-2 pt-0.5">
                   <span className="text-[10px] text-muted-foreground shrink-0">
                     {pick.confidence ?? "—"} · {u}u
+                    {pick.clv_status === "graded" && typeof pick.clv_pts === "number" && (
+                      <span
+                        className="ml-1.5 font-bold tabular-nums"
+                        style={{ color: pick.clv_pts > 0 ? "#22c55e" : pick.clv_pts < 0 ? "#ef4444" : "#a3a3a3" }}
+                        title={`Closing fair ${pick.close_fair ?? "—"}%${pick.close_line != null ? ` · closed at ${pick.close_line > 0 ? "+" : ""}${pick.close_line}` : ""}${pick.clv_price_assumed ? " · price assumed -110" : ""}`}
+                      >
+                        CLV {fmtPct(pick.clv_pts)}
+                      </span>
+                    )}
+                    {pick.clv_status === "pending" && <span className="ml-1.5 opacity-70">CLV pending</span>}
                   </span>
                   <div className="flex items-center gap-1">
                     <button

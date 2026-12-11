@@ -195,7 +195,7 @@ const nick = s => { const w=(s||'').trim().split(' '); return (w[w.length-1]||''
 let bookName = mo.odds_book || 'book';
 const sideBook = best_market==='moneyline' ? (bobbyIsHome ? mo.best_home_ml_book : mo.best_away_ml_book) : (bobbyIsHome ? mo.best_home_spread_book : mo.best_away_spread_book);
 const venueLabel = headline_venue==='Kalshi' ? 'Kalshi' : (sideBook || bookName);
-let betCore=''; if (best_market==='moneyline') betCore = nick(best_side)+' ML'+(headline_price!=null?' '+sg(headline_price):''); else if (best_market==='spread') betCore = nick(best_side)+(headline_line!=null?' '+sg(headline_line):''); else betCore = nick(best_side)+' '+(best_market||'');
+let betCore=''; if (best_market==='moneyline') betCore = nick(best_side)+' ML'+(headline_price!=null?' '+sg(headline_price):''); else if (best_market==='spread') betCore = nick(best_side)+(headline_line!=null?' '+sg(headline_line):'')+(headline_price!=null?' ('+sg(headline_price)+')':''); /* price shown so CLV can grade it */ else betCore = nick(best_side)+' '+(best_market||'');
 const headline_bet = best_side ? (betCore + ' · ' + venueLabel) : 'No play';
 const bobby_pct = bobbyProb!=null?Math.round(bobbyProb*1000)/10:null;
 const breakeven_pct = breakeven!=null?Math.round(breakeven*1000)/10:null;
