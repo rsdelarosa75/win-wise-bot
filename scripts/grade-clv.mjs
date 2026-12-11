@@ -44,7 +44,7 @@ for (const p of picks) {
   }
   const g = hit.game;
   const base = { game_id: g.game_id, clv_market: bet.market, clv_side: bet.side, clv_line: bet.line, clv_price: bet.price, clv_price_assumed: bet.priceAssumed };
-  if (new Date(g.commence_time).getTime() > now) { await patch('saved_picks', `id=eq.${p.id}`, { ...base, clv_status: 'pending' }); tally.pending++; continue; }
+  if (new Date(g.commence_time).getTime() > now) { if (p.clv_status !== 'pending') await patch('saved_picks', `id=eq.${p.id}`, { ...base, clv_status: 'pending' }); tally.pending++; continue; }
   const r = gradeBet(p.sport, bet, g, hit.isHome);
   await patch('saved_picks', `id=eq.${p.id}`, r
     ? { ...base, ...r, clv_status: 'graded', clv_graded_at: new Date().toISOString() }
