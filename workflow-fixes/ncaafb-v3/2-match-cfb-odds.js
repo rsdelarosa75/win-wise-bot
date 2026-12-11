@@ -108,6 +108,18 @@ if (spr) { const a = (spr.outcomes || []).find(o => o.name === best.away_team), 
 // Consensus fair price = median devigged moneyline across books; best price = the
 // most bettor-friendly price per side (a higher American number is always better).
 const impP = o => o > 0 ? 100 / (o + 100) : Math.abs(o) / (Math.abs(o) + 100);
+// Shin devig: books pad longshot prices more than favorites (favorite-longshot bias),
+// so a proportional devig leaves too much win probability on big underdogs.
+// Shin removes the margin unevenly; near pick'em it matches proportional.
+const shinHome = (h, a) => {
+  const S = h + a; if (!(S > 1)) return h / S;
+  const f = (q, z) => (Math.sqrt(z * z + 4 * (1 - z) * q * q / S) - z) / (2 * (1 - z));
+  let lo = 0, hi = 0.4;
+  for (let i = 0; i < 50; i++) { const z = (lo + hi) / 2; (f(h, z) + f(a, z) > 1) ? (lo = z) : (hi = z); }
+  const z = (lo + hi) / 2, ph = f(h, z), pa = f(a, z);
+  return ph / (ph + pa);
+};
+
 const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const fairs = [], homePoints = [];
 let bestHomeML = null, bestAwayML = null, bestHomeSp = null, bestAwaySp = null;
@@ -119,7 +131,7 @@ for (const b of (best.bookmakers || [])) {
     const a = (h2.outcomes || []).find(o => o.name === best.away_team);
     const hh = (h2.outcomes || []).find(o => o.name === best.home_team);
     if (a && hh && typeof a.price === 'number' && typeof hh.price === 'number') {
-      fairs.push(impP(hh.price) / (impP(hh.price) + impP(a.price)));
+      fairs.push(shinHome(impP(hh.price), impP(a.price)));
       if (!bestHomeML || hh.price > bestHomeML.price) bestHomeML = { price: hh.price, book: title };
       if (!bestAwayML || a.price > bestAwayML.price) bestAwayML = { price: a.price, book: title };
     }

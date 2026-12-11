@@ -9,6 +9,9 @@ const SD = 11.0;            // college basketball final-margin standard deviatio
 const MODEL_WEIGHT = 0;     // 0..1 pull toward the power-rating margin (backtest: no signal)
 const KALSHI_WEIGHT = 0.5;  // share of liquid Kalshi in the fair price (rest = devigged book)
 const TIER = { strong: 4.0, edge: 2.0, slight: 0.75 }; // win-prob pts above break-even
+// Longshot moneylines (+400 or longer): a small edge on a ~15% chance is noise,
+// so they need at least the EDGE tier to count. SLIGHT VALUE is off for them.
+const LONGSHOT_ML = 400;
 
 function normInv(p) { // Acklam
   const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239];
@@ -193,7 +196,12 @@ let verdict = 'NO EDGE';
 const gameStarted = mo.game_started === true;
 if (gameStarted || !model_available) verdict='STAY AWAY';
 else if (!best_side || edgePctHead == null || best_ev == null || best_ev <= 0) verdict='NO EDGE';
-else { const e = edgePctHead; verdict = e >= TIER.strong ? 'STRONG EDGE' : e >= TIER.edge ? 'EDGE DETECTED' : e >= TIER.slight ? 'SLIGHT VALUE' : 'NO EDGE'; }
+else {
+  const e = edgePctHead;
+  const longshot = best_market === 'moneyline' && headline_price != null && headline_price >= LONGSHOT_ML;
+  const minPlay = longshot ? TIER.edge : TIER.slight;
+  verdict = e >= TIER.strong ? 'STRONG EDGE' : e >= TIER.edge ? 'EDGE DETECTED' : e >= minPlay ? 'SLIGHT VALUE' : 'NO EDGE';
+}
 const BANNER_EMOJI = { 'STRONG EDGE':'🔥','EDGE DETECTED':'✅','SLIGHT VALUE':'🧭','NO EDGE':'⚪','STAY AWAY':'🛑' };
 const emeter = e => { if (e==null) return '\u25B1\u25B1\u25B1\u25B1\u25B1'; const n = e<1?0:e<2.5?1:e<4?2:e<6?3:e<9?4:5; return '\u25B0'.repeat(n)+'\u25B1'.repeat(5-n); };
 // College: use the full team name. A last word ("Heels", "Wildcats") is ambiguous.
