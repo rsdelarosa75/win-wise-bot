@@ -76,7 +76,8 @@ try {
     const n = s => (s || '').toLowerCase();
     const nickOf = s => n(s).trim().split(/\s+/).pop();
     // the yes leg is usually the home team; flip if Kalshi's yes side is the away team
-    const yesIsHome = n(hName).includes(n(ke.yes_team)) || n(ke.yes_team).includes(nickOf(hName));
+    // Trust the matcher's explicit orientation; name-guessing fails for Iowa vs Iowa State.
+    const yesIsHome = typeof ke.yes_is_home === 'boolean' ? ke.yes_is_home : (n(hName).includes(n(ke.yes_team)) || n(ke.yes_team).includes(nickOf(hName)));
     const yes = parseFloat(ke.yes_implied_pct), no = parseFloat(ke.no_implied_pct);
     if (!isNaN(yes) && !isNaN(no)) {
       kAvail = true;
