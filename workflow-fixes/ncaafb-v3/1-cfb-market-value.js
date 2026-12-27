@@ -199,6 +199,10 @@ let betCore=''; if (best_market==='moneyline') betCore = nick(best_side)+' ML'+(
 const headline_bet = best_side ? (betCore + ' · ' + venueLabel) : 'No play';
 
 // ---------- BOBBY'S BEST BET (code-picked, NO EDGE only, pregame) ----------
+// Heavy-favorite moneylines are excluded: under Shin devig the margin sits mostly on the
+// underdog, so a -1200 favorite always looks "closest to break-even" while risking $1,200
+// to win $100. A best bet has to be a bet a person would actually make.
+const BEST_BET_MAX_FAV = -250;
 // When the market is priced right, Bobby still names one honest, actionable pick —
 // the single highest-EV priced option among the same 4 candidates above, chosen by
 // code, never the LLM. This is NOT a mispricing claim; the headline says so plainly.
@@ -210,7 +214,7 @@ if (verdict === 'NO EDGE' && !gameStarted) {
     { side: aName, market: 'spread', price: bAwaySpreadPx, line: bAwaySpread, book: mo.best_away_spread_book, ev: evSpreadAway, edgePct: (pCoverAway != null && bAwaySpreadPx != null) ? (pCoverAway - impFromAm(bAwaySpreadPx)) * 100 : null },
     { side: hName, market: 'moneyline', price: bHomeML, line: null, book: mo.best_home_ml_book, ev: evMlHome, edgePct: mlEdgeHome != null ? mlEdgeHome * 100 : null },
     { side: aName, market: 'moneyline', price: bAwayML, line: null, book: mo.best_away_ml_book, ev: evMlAway, edgePct: mlEdgeAway != null ? mlEdgeAway * 100 : null },
-  ].filter(o => o.ev != null && o.price != null && !(o.market === 'moneyline' && o.price >= LONGSHOT_ML));
+  ].filter(o => o.ev != null && o.price != null && !(o.market === 'moneyline' && (o.price >= LONGSHOT_ML || o.price < BEST_BET_MAX_FAV)));
   if (bbOpts.length) {
     const maxEv = Math.max(...bbOpts.map(o => o.ev));
     const nearTop = bbOpts.filter(o => maxEv - o.ev <= 0.25);        // tie within 0.25 of the best EV

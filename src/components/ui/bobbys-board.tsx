@@ -59,7 +59,13 @@ export const BobbysBoard = ({ onGameSelect }: Props) => {
   const topTonight = useMemo(() => {
     const today = toLocalYmd(new Date().toISOString());
     return games
-      .filter(g => toLocalYmd(g.commence_time) === today && g.best_edge != null)
+      // Same price window as the engine's Best Bet: no -250-or-shorter favorites (they always
+      // look closest to break-even under Shin devig) and no +400-or-longer longshots.
+      .filter(g => {
+        if (toLocalYmd(g.commence_time) !== today || g.best_edge == null) return false;
+        const p = bestPriceFor(g)?.price;
+        return p != null && p >= -250 && p < 400;
+      })
       .sort((a, b) => (b.best_edge as number) - (a.best_edge as number))
       .slice(0, 3);
   }, [games]);
