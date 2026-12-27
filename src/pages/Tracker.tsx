@@ -67,13 +67,18 @@ interface TrackerProps {
 
 const Tracker = ({ onBack }: TrackerProps = {}) => {
   const { picks: allPicks, loading, updateResult } = usePicks();
-  // Plays (price edges) and Leans (Bobby's opinion on a pass) keep separate records.
-  const [kind, setKind] = useState<"all" | "play" | "lean">("all");
+  // Plays (price edges), Best Bets (code-picked, no edge) and Leans (Bobby's opinion
+  // on a pass) keep separate records so they can be compared against each other.
+  const [kind, setKind] = useState<"all" | "play" | "bestbet" | "lean">("all");
   const isLean = (bt: string | null) => (bt ?? "").toLowerCase().startsWith("lean");
-  const picks = useMemo(
-    () => kind === "all" ? allPicks : allPicks.filter((p) => (kind === "lean") === isLean(p.bet_type)),
-    [allPicks, kind],
-  );
+  const isBestBet = (bt: string | null) => (bt ?? "").toLowerCase().startsWith("best bet");
+  const isPlayType = (bt: string | null) => !isLean(bt) && !isBestBet(bt);
+  const filterByKind = (list: SavedPick[], k: typeof kind) =>
+    k === "all" ? list
+    : k === "lean" ? list.filter((p) => isLean(p.bet_type))
+    : k === "bestbet" ? list.filter((p) => isBestBet(p.bet_type))
+    : list.filter((p) => isPlayType(p.bet_type));
+  const picks = useMemo(() => filterByKind(allPicks, kind), [allPicks, kind]);
 
   const wins = useMemo(
     () => picks.filter((p) => p.result === "win").length,
@@ -165,9 +170,9 @@ const Tracker = ({ onBack }: TrackerProps = {}) => {
         <h1 className="text-2xl font-bold">Season Tracker</h1>
       </div>
 
-      {/* Plays vs Leans */}
+      {/* Plays vs Best Bets vs Leans */}
       <div className="flex gap-2" role="tablist" aria-label="Record type">
-        {([["all", "All"], ["play", "🎲 Plays"], ["lean", "👀 Leans"]] as const).map(([k, label]) => (
+        {([["all", "All"], ["play", "🎲 Plays"], ["bestbet", "🎯 Best Bets"], ["lean", "👀 Leans"]] as const).map(([k, label]) => (
           <button
             key={k}
             role="tab"
@@ -177,12 +182,15 @@ const Tracker = ({ onBack }: TrackerProps = {}) => {
               kind === k ? "bg-primary text-primary-foreground border-primary" : "bg-background/50 text-muted-foreground border-border/50"
             }`}
           >
-            {label} <span className="opacity-70">({k === "all" ? allPicks.length : allPicks.filter((p) => (k === "lean") === isLean(p.bet_type)).length})</span>
+            {label} <span className="opacity-70">({filterByKind(allPicks, k).length})</span>
           </button>
         ))}
       </div>
       {kind === "lean" && (
         <p className="text-[11px] text-muted-foreground -mt-3">Leans are Bobby's opinion on games with no price edge. Plays should beat leans over time; this is how you check.</p>
+      )}
+      {kind === "bestbet" && (
+        <p className="text-[11px] text-muted-foreground -mt-3">Best Bets are code-picked on no-edge games — the single best price on the board, not a mispricing. Compare their CLV against Plays and Leans.</p>
       )}
 
       {/* HEADER STATS — 4 cards */}

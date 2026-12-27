@@ -904,12 +904,13 @@ const renderAnalysis = (text: string) => {
   // Tier headline → hero box (Play or Pass), then Bobby's Call + Lean cards.
   const parsed = parsePick(text);
   if (parsed) {
-    const { tier, isPlay, bet, statLine, passLine, call, lean, leanReason, consumed } = parsed;
+    const { tier, isPlay, isBestBet, bet, statLine, passLine, call, lean, leanReason, consumed } = parsed;
     const TIER_LABEL: Record<string, string> = {
       'STRONG EDGE': '🔥 Strong Edge', 'EDGE DETECTED': '✅ Edge Detected', 'SLIGHT VALUE': '🧭 Slight Value',
       'NO EDGE': '⚪ No Edge — Pass', 'STAY AWAY': '🛑 Stay Away',
     };
-    const accent = isPlay ? gold : '#888';
+    const teal = '#2DD4BF';
+    const accent = isPlay ? gold : isBestBet ? teal : '#888';
     const rest = lines.map((l, idx) => ({ l, idx })).filter(({ idx }) => !consumed.has(idx));
     const firstIdx = Math.min(...Array.from(consumed));
     const before = rest.filter(r => r.idx < firstIdx), after = rest.filter(r => r.idx > firstIdx);
@@ -917,17 +918,17 @@ const renderAnalysis = (text: string) => {
       <div className="text-sm leading-relaxed" style={{ wordBreak: "break-word", overflowWrap: "anywhere" }}>
         {before.map(({ l, idx }) => renderLine(l, idx))}
         <div style={{
-          background: isPlay ? 'rgba(245,161,0,0.08)' : 'rgba(120,120,120,0.08)',
-          border: `2px solid ${isPlay ? gold : '#555'}`, borderRadius: '10px', padding: '16px', marginTop: '4px', marginBottom: '10px',
+          background: isPlay ? 'rgba(245,161,0,0.08)' : isBestBet ? 'rgba(45,212,191,0.08)' : 'rgba(120,120,120,0.08)',
+          border: `2px solid ${isPlay ? gold : isBestBet ? teal : '#555'}`, borderRadius: '10px', padding: '16px', marginTop: '4px', marginBottom: '10px',
         }}>
           <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.1em', color: accent, opacity: 0.85, marginBottom: '8px', textTransform: 'uppercase' }}>
-            {isPlay ? "🎲 Bobby's Play · " : ''}{TIER_LABEL[tier]}
+            {isPlay ? "🎲 Bobby's Play · " : isBestBet ? "🎯 Bobby's Best Bet · " : ''}{isBestBet ? 'No edge — best price on the board' : TIER_LABEL[tier]}
           </div>
-          {isPlay && bet && (
-            <div style={{ fontSize: '19px', fontWeight: 800, color: gold, textTransform: 'uppercase', lineHeight: 1.2, marginBottom: '8px' }}>{bet}</div>
+          {(isPlay || isBestBet) && bet && (
+            <div style={{ fontSize: '19px', fontWeight: 800, color: isBestBet ? teal : gold, textTransform: 'uppercase', lineHeight: 1.2, marginBottom: '8px' }}>{bet}</div>
           )}
-          {isPlay && statLine && <div style={{ fontSize: '12px', color: '#aaa', fontWeight: 500 }}>{statLine}</div>}
-          {!isPlay && (
+          {(isPlay || isBestBet) && statLine && <div style={{ fontSize: '12px', color: '#aaa', fontWeight: 500 }}>{statLine}</div>}
+          {!isPlay && !isBestBet && (
             <div style={{ fontSize: '13px', color: '#aaa' }}>{passLine || "The market has this priced right. No bet at these prices."}</div>
           )}
         </div>
@@ -1535,16 +1536,17 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
       const parsedPick = parsePick(briefContent);
       if (parsedPick) {
         const asPlay = parsedPick.isPlay && !!parsedPick.bet;
-        const leanPick = !asPlay ? parsedPick.lean : null;
-        if (!asPlay && !leanPick) { sonnerToast("Bobby passed on this one. Nothing to save."); return; }
+        const asBestBet = !asPlay && parsedPick.isBestBet && !!parsedPick.bet;
+        const leanPick = !asPlay && !asBestBet ? parsedPick.lean : null;
+        if (!asPlay && !asBestBet && !leanPick) { sonnerToast("Bobby passed on this one. Nothing to save."); return; }
         await savePick({
           teams,
           sport: sportRef.current,
-          pick: asPlay ? parsedPick.bet : leanPick,
+          pick: asPlay ? parsedPick.bet : asBestBet ? parsedPick.bet : leanPick,
           confidence: asPlay ? tierConfidence(parsedPick.tier) : "Low",
           analysis: briefContent,
           odds: null,
-          bet_type: asPlay ? "Play" : "Lean",
+          bet_type: asPlay ? "Play" : asBestBet ? "Best Bet" : "Lean",
         });
       } else {
       const pick = extractField(
@@ -1689,7 +1691,7 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
                     ) : (
                       <>
                         <Bookmark className="mr-2 w-4 h-4" />
-                        {(() => { const pp = parsePick(briefContent); return !pp ? "Save Pick 🎲" : pp.isPlay ? "Save Play 🎲" : pp.lean ? "Save Lean 👀" : "Bobby passes"; })()}
+                        {(() => { const pp = parsePick(briefContent); return !pp ? "Save Pick 🎲" : pp.isPlay ? "Save Play 🎲" : pp.isBestBet ? "Save Best Bet 🎯" : pp.lean ? "Save Lean 👀" : "Bobby passes"; })()}
                       </>
                     )}
                   </Button>
@@ -1703,7 +1705,7 @@ export const N8nIntegration = ({ sport = "NBA", pendingPick, onPendingPickConsum
               </div>
               <SharePickButton
                 matchup={specificTeams.trim() || `${sport} Analysis`}
-                pick={(() => { const pp = parsePick(briefContent); return pp ? (pp.isPlay ? pp.bet : pp.lean ? `Lean: ${pp.lean}` : pp.call ? `Call: ${pp.call}` : 'Pass') ?? '' : extractField(briefContent, "BOBBY'S PICK", "Bobby's Pick", "Pick", "Recommendation", "BET", "My Pick") ?? ''; })()}
+                pick={(() => { const pp = parsePick(briefContent); return pp ? (pp.isPlay ? pp.bet : pp.isBestBet ? pp.bet : pp.lean ? `Lean: ${pp.lean}` : pp.call ? `Call: ${pp.call}` : 'Pass') ?? '' : extractField(briefContent, "BOBBY'S PICK", "Bobby's Pick", "Pick", "Recommendation", "BET", "My Pick") ?? ''; })()}
                 confidence={extractField(briefContent, "CONFIDENCE", "Confidence Level", "Confidence") ?? 'Medium'}
                 edgeNote={extractField(briefContent, "EDGE ALERT", "Edge Alert") ?? undefined}
               />

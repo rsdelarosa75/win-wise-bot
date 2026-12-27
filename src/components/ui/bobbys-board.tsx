@@ -12,6 +12,20 @@ const EMOJI: Record<string, string> = { NFL: "🏈", NCAAFB: "🏈", NBA: "🏀"
 
 const nick = (t: string) => t.trim().split(" ").pop() ?? t;
 const am = (n: number | null) => (n == null ? "n/a" : n > 0 ? `+${n}` : `${n}`);
+const TIER_COLOR: Record<string, string> = { "STRONG EDGE": "#F5A100", "EDGE DETECTED": "#22c55e", "SLIGHT VALUE": "#2DD4BF" };
+const implied = (o: number) => (o > 0 ? 100 / (o + 100) : Math.abs(o) / (Math.abs(o) + 100));
+/** Which side/price/book best_edge refers to — a play already knows it; otherwise
+ *  re-derive with the same home-vs-away tie-break board-pricing.mjs uses. */
+const bestPriceFor = (g: BoardGame): { side: string; price: number | null; book: string | null } | null => {
+  if (g.play_side != null) return { side: g.play_side, price: g.play_price, book: g.play_book };
+  if (g.fair_home == null || g.best_home_ml == null || g.best_away_ml == null) return null;
+  const fairAway = g.fair_away ?? 100 - g.fair_home;
+  const edgeHome = g.fair_home / 100 - implied(g.best_home_ml);
+  const edgeAway = fairAway / 100 - implied(g.best_away_ml);
+  return edgeHome >= edgeAway
+    ? { side: g.home_team, price: g.best_home_ml, book: g.best_home_ml_book }
+    : { side: g.away_team, price: g.best_away_ml, book: g.best_away_ml_book };
+};
 const kickoff = (iso: string) => {
   const d = new Date(iso);
   const today = toLocalYmd(new Date().toISOString()) === toLocalYmd(iso);
@@ -39,6 +53,16 @@ export const BobbysBoard = ({ onGameSelect }: Props) => {
   const [showAlerts, setShowAlerts] = useState(false);
 
   const plays = useMemo(() => games.filter(isBoardPlay), [games]);
+  // Tonight's top 3: every game kicking off today, ranked by best_edge (least
+  // negative first) regardless of tier — a plain ranking of "closest to value,"
+  // not just the plays.
+  const topTonight = useMemo(() => {
+    const today = toLocalYmd(new Date().toISOString());
+    return games
+      .filter(g => toLocalYmd(g.commence_time) === today && g.best_edge != null)
+      .sort((a, b) => (b.best_edge as number) - (a.best_edge as number))
+      .slice(0, 3);
+  }, [games]);
   // On watch: games you starred, plus the 3 closest to becoming a play.
   const watch = useMemo(() => {
     const starred = games.filter(g => !isBoardPlay(g) && watched.has(g.game_id));
@@ -139,6 +163,40 @@ export const BobbysBoard = ({ onGameSelect }: Props) => {
           </button>
         )}
       </div>
+
+      {topTonight.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-bold tracking-widest text-muted-foreground">⭐ TONIGHT'S TOP 3</p>
+          {topTonight.map(g => {
+            const tierColor = TIER_COLOR[g.verdict ?? ""];
+            const bp = bestPriceFor(g);
+            return (
+              <button
+                key={g.game_id}
+                onClick={() => open(g)}
+                className="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left"
+                style={tierColor ? { borderColor: tierColor, background: `${tierColor}12` } : undefined}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold min-w-0">
+                    <span className="shrink-0">{EMOJI[g.sport] ?? "🎲"}</span>
+                    <span className="truncate">{nick(g.away_team)} @ {nick(g.home_team)}</span>
+                  </div>
+                  <div className="text-xs mt-0.5 font-bold truncate" style={tierColor ? { color: tierColor } : { color: "hsl(var(--bv-accent-text))" }}>
+                    {bp ? <>{nick(bp.side)} ML {am(bp.price)} · {bp.book}</> : "No price yet"}
+                  </div>
+                </div>
+                <span
+                  className="shrink-0 text-[10px] font-black px-1.5 py-0.5 rounded"
+                  style={tierColor ? { backgroundColor: tierColor, color: "#000" } : { border: "1px solid hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
+                >
+                  {tierColor ? `+${g.best_edge}%` : "best price, no edge"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {showAlerts && (
         <div className="rounded-lg bg-secondary/50 p-3 space-y-2">

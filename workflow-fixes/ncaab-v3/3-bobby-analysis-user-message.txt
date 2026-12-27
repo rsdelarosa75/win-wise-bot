@@ -10,6 +10,7 @@
   const mvStr = mv.mv_str || 'Market Value unavailable — odds missing';
   const isPlay = ['STRONG EDGE','EDGE DETECTED','SLIGHT VALUE'].includes(mv.verdict_tier);
   const leanOpts = Array.isArray(mv.lean_options) ? mv.lean_options : [];
+  const hasBestBet = mv.verdict_tier === 'NO EDGE' && !!mv.best_bet_str;
 
   let kalshiStr = 'No Kalshi market found for this game';
   try {
@@ -33,10 +34,14 @@
     '- The verdict in the HEADLINE is final. Do not change it or switch the bet. You may only argue for a downgrade with a concrete reason from the news (e.g. a star ruled out after the line was posted).',
     isPlay
       ? '- When you name the bet or its price, use the headline bet verbatim: ' + mv.headline_bet + '.'
-      : '- This game is a pass. Do not name, suggest or hint at any bet; the only prices you may mention are the line triggers.',
-    (!isPlay && leanOpts.length)
-      ? '- Lean: pick exactly ONE of these options, copied verbatim, for basketball reasons (injuries, matchup, pace, home court) and give a one-sentence reason. A lean is not an edge; never call it value. Options: ' + leanOpts.join(' OR ')
-      : '- No lean line for this game.',
+      : hasBestBet
+        ? '- This is a pass, but the HEADLINE already names Bobby\'s Best Bet — the single best-priced option on the board, not a mispricing. Do not name, suggest or hint at any other bet.'
+        : '- This game is a pass. Do not name, suggest or hint at any bet; the only prices you may mention are the line triggers.',
+    hasBestBet
+      ? '- Lean: the lean line must copy Bobby\'s Best Bet verbatim (' + mv.best_bet_str + ') and give a one-sentence basketball reason for it (injuries, matchup, pace, home court). You may explain it, but you may NOT choose a different side or market. A lean is not an edge; never call it value.'
+      : (!isPlay && leanOpts.length)
+        ? '- Lean: pick exactly ONE of these options, copied verbatim, for basketball reasons (injuries, matchup, pace, home court) and give a one-sentence reason. A lean is not an edge; never call it value. Options: ' + leanOpts.join(' OR ')
+        : '- No lean line for this game.',
     '- Use the news below as the primary source for rosters and injuries; your training data may be outdated.',
     '- Copy the headline block character-for-character including ** markers, and keep every section label exactly as written. Plain text only, no LaTeX.',
   ].join('\n');
@@ -52,7 +57,8 @@
   const out = [
     (mv.headline_str || '⚪ **NO EDGE**'),
     ...(mv.call_str ? ['', '📣 **BOBBY\'S CALL:** ' + mv.call_str] : []),
-    ...((!isPlay && leanOpts.length) ? ['', '👀 **BOBBY\'S LEAN:** <chosen lean option> — <one-sentence reason> (lean, not an edge)'] : []),
+    ...(hasBestBet ? ['', '👀 **BOBBY\'S LEAN:** ' + mv.best_bet_str + ' — <one-sentence reason> (lean, not an edge)']
+      : (!isPlay && leanOpts.length) ? ['', '👀 **BOBBY\'S LEAN:** <chosen lean option> — <one-sentence reason> (lean, not an edge)'] : []),
     '',
     '🧭 **BOBBY\'S TAKE:** <2-3 sentences: where the price is wrong (which book or Kalshi vs the consensus, by how much), or that the market has it right>',
     '',
